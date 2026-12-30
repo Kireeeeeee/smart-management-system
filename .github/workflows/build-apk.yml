@@ -60,7 +60,42 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/smart.jks
 
-      - name: Set Auto-Increment VersionCode & Signing Config
+            - name: Set Auto-Increment VersionCode & Signing Config
+        env:
+          RUN_NUM: ${{ github.run_number }}
+        run: |
+          python3 - << 'EOF'
+          import os, re
+          path = "android/app/build.gradle"
+          with open(path, "r") as f:
+              txt = f.read()
+
+          run_num = os.environ["RUN_NUM"]
+          txt = re.sub(r'versionCode\s+\d+', f'versionCode {run_num}', txt, count=1)
+          txt = re.sub(r'versionName\s+"[^"]*"', 'versionName "1.0.00000012"', txt, count=1)
+
+          signing_block = """
+              signingConfigs {
+                  release {
+                      storeFile file('smart.jks')
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+          head, tail = txt.split("    buildTypes {", 1)
+          tail = tail.replace(
+              "        release {",
+              "        release {\n            signingConfig signingConfigs.release",
+              1
+          )
+          txt = head + signing_block + "\n    buildTypes {" + tail
+          with open(path, "w") as f:
+              f.write(txt)
+          print("Updated build.gradle cleanly with versionCode", run_num)
+          EOF
+
         env:
           RUN_NUM: ${{ github.run_number }}
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
