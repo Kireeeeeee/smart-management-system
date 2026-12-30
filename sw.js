@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-hisab-v3';
+const CACHE_NAME = 'my-hisab-v5';
 const FILES_TO_CACHE = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -20,15 +20,19 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
+  const isSameOrigin = url.origin === self.location.origin;
+  const isFirebaseSdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
+  if (!isSameOrigin && !isFirebaseSdk) return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return response;
       })
-      .catch(() => caches.match(event.request).then((res) => res || caches.match('./index.html')))
+      .catch(() => caches.match(event.request).then((res) => res || (isSameOrigin ? caches.match('./index.html') : undefined)))
   );
 });
