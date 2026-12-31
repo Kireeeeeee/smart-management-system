@@ -364,9 +364,86 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
 #cloudFab.vb-platinum{box-shadow:0 0 0 3px #64748b,0 4px 14px rgba(71,85,105,.45)}
 #cloudFab.vb-admin{box-shadow:0 0 0 3px #d4af37,0 0 0 5px #0f172a,0 4px 18px rgba(212,175,55,.55)}
 
+
+/* In-App Update Banner */
+#updateBanner{
+  position:fixed;top:0;left:0;right:0;z-index:10500;display:none;
+  align-items:center;justify-content:space-between;gap:10px;
+  background:linear-gradient(90deg,#0f172a,#1e3a8a);color:#fff;
+  padding:9px 14px;font-size:12.5px;box-shadow:0 4px 16px rgba(15,23,42,.35);
+}
+#updateBanner a{
+  background:#22c55e;color:#052e16;text-decoration:none;font-weight:800;
+  padding:6px 11px;border-radius:8px;white-space:nowrap;font-size:12px;
+}
+#updateBanner button{
+  background:transparent;border:0;color:#cbd5e1;font-size:16px;font-weight:700;
+  cursor:pointer;padding:2px 6px;line-height:1;
+}
+
+/* Admin Live Search */
+.adminSearchInput{
+  width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;
+  font-size:13px;background:#f8fafc;color:#0f172a;outline:none;margin-bottom:10px;
+}
+.adminSearchInput:focus{border-color:#1769ff;box-shadow:0 0 0 3px rgba(23,105,255,.12)}
+
+/* Audit Log Card */
+.auditBox{
+  margin-top:12px;padding:10px 12px;border-radius:10px;
+  background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#334155;
+}
+.auditBox h4{margin:0 0 6px;font-size:12.5px;color:#0f172a}
+.auditRow{padding:4px 0;border-top:1px solid #e2e8f0;line-height:1.4}
+.auditRow:first-of-type{border-top:0}
+
+/* Professional High-Contrast Dark Mode */
+body.dark-mode{background:#0b1220;color:#f1f5f9}
+body.dark-mode #appDrawer,
+body.dark-mode .cloudSheet,
+body.dark-mode .adminSheet,
+body.dark-mode .authCard{background:#111827;color:#f1f5f9;border-color:#334155}
+body.dark-mode .drSectionLabel,
+body.dark-mode .profEmail,
+body.dark-mode .adminUserSub,
+body.dark-mode .authLogo p{color:#cbd5e1}
+body.dark-mode .drItem{color:#f1f5f9}
+body.dark-mode .drItem:hover{background:#1e293b}
+body.dark-mode .drInfoBox,
+body.dark-mode .cloudStatusBox,
+body.dark-mode .auditBox{background:#1e293b;border-color:#334155;color:#e2e8f0}
+body.dark-mode .auditBox h4,
+body.dark-mode .profName,
+body.dark-mode .adminUserName,
+body.dark-mode .authLogo h1,
+body.dark-mode .cloudSheet h3,
+body.dark-mode .adminSheet h3{color:#f8fafc}
+body.dark-mode .adminUserCard,
+body.dark-mode .permRow{background:#1e293b;border-color:#334155;color:#f1f5f9}
+body.dark-mode .adminSearchInput,
+body.dark-mode .adminBadgeSelect,
+body.dark-mode .authField input{background:#0f172a;border-color:#475569;color:#f8fafc}
+body.dark-mode .authField label{color:#e2e8f0}
+body.dark-mode .authTabs,
+body.dark-mode .modalTabs{background:#1e293b}
+body.dark-mode .authTabs button,
+body.dark-mode .modalTabs button{color:#cbd5e1}
+body.dark-mode .authTabs button.active,
+body.dark-mode .modalTabs button.active{background:#0f172a;color:#60a5fa}
+body.dark-mode .btnCloseX{background:#1e293b;color:#f8fafc}
+body.dark-mode .auditRow{border-top-color:#334155}
+body.dark-mode #drAboutBox a:last-child{background:#334155 !important;color:#f8fafc !important}
+
 </style>
 </head>
 <body>
+<div id="updateBanner">
+  <span id="updateBannerText">🚀 New update available!</span>
+  <div style="display:flex;align-items:center;gap:6px">
+    <a id="updateBannerLink" href="https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk" target="_blank" rel="noopener">Download APK</a>
+    <button type="button" id="updateBannerClose" aria-label="Dismiss">✕</button>
+  </div>
+</div>
 
 <!-- Login / Sign Up Gate -->
 <div id="authScreen">
@@ -435,6 +512,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
 
   <div class="drSection">
     <div class="drSectionLabel">App Information</div>
+    <button class="drItem" id="drToggleTheme" type="button">🌙 Dark Mode</button>
     <button class="drItem" id="drToggleAbout" type="button">ℹ️ About App</button>
     <div class="drInfoBox" id="drAboutBox"></div>
 
@@ -651,6 +729,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
         <span id="adminUserCount" style="font-size:12.5px;color:#475569;font-weight:600">Loading users...</span>
         <button id="btnRefreshAdmin" type="button">🔄 Refresh</button>
       </div>
+      <input id="adminSearchInput" class="adminSearchInput" type="search" placeholder="Search users by name, code, email, or phone...">
       <div id="adminUsersWrap"></div>
     </div>
     <div id="adminDetailView" style="display:none">
@@ -3369,11 +3448,29 @@ async function pushAppToCloud(appName, force = false) {
     const targetUid = workingUid || activeUser.uid;
     if (managingInfo && (!managingInfo.grants || !managingInfo.grants[appName])) return;
     const ref = doc(db, 'users', targetUid, 'apps', appName);
-    await setDoc(ref, {
+    const payloadDoc = {
       updatedAt: Date.now(),
       updatedBy: DEVICE_SESSION_ID,
       data: snap
-    }, { merge: false });
+    };
+    if (managingInfo) {
+      const actorName = (userProfile && userProfile.displayName) || (activeUser && activeUser.email) || 'Delegate';
+      const actorCode = (userProfile && userProfile.accountCode) || '';
+      const entry = {
+        at: Date.now(),
+        app: appName,
+        actor: (actorCode ? actorCode + ' — ' : '') + actorName,
+        action: 'Updated data'
+      };
+      try {
+        const prevSnap = await getDoc(ref);
+        const prevLogs = (prevSnap.exists() && Array.isArray(prevSnap.data().auditLog)) ? prevSnap.data().auditLog : [];
+        payloadDoc.auditLog = [entry, ...prevLogs].slice(0, 30);
+      } catch (e) {
+        payloadDoc.auditLog = [entry];
+      }
+    }
+    await setDoc(ref, payloadDoc, { merge: !managingInfo });
     lastSyncTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
     updateSyncUI(navigator.onLine ? 'ok' : 'offline');
   } catch (err) {
@@ -3635,12 +3732,18 @@ async function loadAdminUsers() {
     snap.forEach((d) => users.push(Object.assign({ uid: d.id }, d.data() || {})));
     users.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     window.__adminUsersCache = users;
-    $('adminUserCount').textContent = users.length + ' Registered Account' + (users.length === 1 ? '' : 's');
+    const qAdmin = ($('adminSearchInput') && $('adminSearchInput').value || '').trim().toLowerCase();
+    const filteredUsers = qAdmin ? users.filter((u) => ((u.displayName||'')+' '+(u.accountCode||'')+' '+(u.email||'')+' '+(u.phone||'')).toLowerCase().includes(qAdmin)) : users;
+    $('adminUserCount').textContent = filteredUsers.length + ' of ' + users.length + ' Registered Account' + (users.length === 1 ? '' : 's');
+    if (!filteredUsers.length) {
+      $('adminUsersWrap').innerHTML = '<div class="adminEmpty">No matching accounts found.</div>';
+      return;
+    }
     if (!users.length) {
       $('adminUsersWrap').innerHTML = '<div class="adminEmpty">No users found yet. Accounts appear here after users sign in once with this version.</div>';
       return;
     }
-    $('adminUsersWrap').innerHTML = users.map((u) => {
+    $('adminUsersWrap').innerHTML = filteredUsers.map((u) => {
       const name = escHtml(u.displayName || (u.email ? u.email.split('@')[0] : 'User'));
       const code = u.accountCode ? '<span class="codeBadge">' + escHtml(u.accountCode) + '</span>' : '';
       const email = escHtml(u.email || u.uid);
@@ -3742,6 +3845,23 @@ async function loadAdminUserDetail(uid, label) {
   $('adminDetailView').style.display = 'block';
   $('adminDetailMeta').textContent = label || uid;
   $('adminDetailWrap').innerHTML = '<div class="adminEmpty">Loading account summaries...</div>';
+
+    try {
+      const logs = []
+        .concat((hSnap.exists() && Array.isArray(hSnap.data().auditLog)) ? hSnap.data().auditLog : [])
+        .concat((sSnap.exists() && Array.isArray(sSnap.data().auditLog)) ? sSnap.data().auditLog : [])
+        .concat((aSnap.exists() && Array.isArray(aSnap.data().auditLog)) ? aSnap.data().auditLog : [])
+        .sort((x, y) => (y.at || 0) - (x.at || 0))
+        .slice(0, 10);
+      if (logs.length) {
+        const aHtml = '<div class="auditBox"><h4>🕒 Recent Delegated Activity (Audit Log)</h4>' +
+          logs.map((l) => '<div class="auditRow"><b>' + escHtml(l.actor || 'Delegate') + '</b> • ' +
+            escHtml(String(l.app || '').toUpperCase()) + ' • ' + escHtml(l.action || 'Updated') +
+            ' <small style="color:#64748b">(' + escHtml(new Date(l.at || Date.now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })) + ')</small></div>').join('') +
+          '</div>';
+        $('adminDetailWrap').insertAdjacentHTML('beforeend', aHtml);
+      }
+    } catch (e) {}
   try {
     const [hSnap, sSnap, aSnap] = await Promise.all([
       getDoc(doc(db, 'users', uid, 'apps', 'hisab')),
@@ -3939,7 +4059,7 @@ async function checkMyViewerAccess(user) {
   myViewerGrants = {};
   const btn = $('drGoShared');
   if (!btn) return;
-  if (!user || !user.uid || isOwnerAdmin()) { btn.style.display = 'none'; return; }
+  if (!user || !user.uid) { btn.style.display = 'none'; return; }
   try {
     const snap = await getDoc(doc(db, 'viewerAccess', user.uid));
     if (snap.exists() && snap.data() && snap.data().grants) {
@@ -4694,8 +4814,11 @@ if ('serviceWorker' in navigator) {
 window.__APP_INFO = {
   name: 'Smart Management',
   packageName: 'smart.management',
-  version: '1.0.00000012',
-  updated: '2026-12-30',
+  version: '1.0.00000013',
+  build: 13,
+  updated: '2026-12-31',
+  apkUrl: 'https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk',
+  webUrl: 'https://kireeeeeee.github.io/smart-management-system/',
   contactName: 'MD KHALED HOSSEN',
   phone: '01783094441',
   whatsapp: '8801783094441',
@@ -4712,7 +4835,7 @@ window.__APP_INFO = {
 
   $('drAppName').textContent = info.name;
   $('drAppVersion').textContent = 'Version ' + info.version;
-  $('drAboutBox').innerHTML = '<b>' + info.name + '</b><br>' + info.description;
+  $('drAboutBox').innerHTML = '<b>' + info.name + '</b><br>' + info.description + '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">' + '<a href="' + info.apkUrl + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#1769ff;color:#fff;text-decoration:none;font-weight:700;font-size:12.5px;padding:9px 12px;border-radius:9px">⬇️ Download Latest Android APK</a>' + '<a href="' + info.webUrl + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#e2e8f0;color:#0f172a;text-decoration:none;font-weight:700;font-size:12px;padding:8px 12px;border-radius:9px">🌐 Open Web App</a>' + '</div>';
   $('drContactBox').innerHTML =
     '<b>Name:</b> ' + info.contactName +
     '<br><b>Phone:</b> <a href="tel:' + info.phone + '" style="color:#1769ff">' + info.phone + '</a>' +
@@ -4801,5 +4924,83 @@ window.__APP_INFO = {
   }, 400);
 })();
 </script>
+<script>
+window.__filterAdminUsers = function() {
+  var inp = document.getElementById('adminSearchInput');
+  var q = inp ? inp.value.trim().toLowerCase() : '';
+  var cards = document.querySelectorAll('#adminUsersWrap .adminUserCard');
+  var shown = 0;
+  cards.forEach(function(c) {
+    var match = !q || c.textContent.toLowerCase().indexOf(q) !== -1;
+    c.style.display = match ? '' : 'none';
+    if (match) shown++;
+  });
+  var cnt = document.getElementById('adminUserCount');
+  if (cnt && cards.length) {
+    cnt.textContent = shown + ' of ' + cards.length + ' Registered Account' + (cards.length === 1 ? '' : 's');
+  }
+};
+</script>
+
+<script>
+(function() {
+  // 1. Professional Dark Mode (synced across index.html & animal.html iframe)
+  function applySuiteTheme(theme) {
+    var isDark = theme === 'dark';
+    document.body.classList.toggle('dark-mode', isDark);
+    var btn = document.getElementById('drToggleTheme');
+    if (btn) btn.textContent = isDark ? '☀️ Light Mode' : '🌙 Dark Mode';
+    try { localStorage.setItem('mySuiteTheme', isDark ? 'dark' : 'light'); } catch (e) {}
+    document.querySelectorAll('iframe').forEach(function(f) {
+      try { f.contentWindow && f.contentWindow.postMessage({ type: 'setTheme', theme: isDark ? 'dark' : 'light' }, '*'); } catch (e) {}
+    });
+  }
+  var savedTheme = 'light';
+  try { savedTheme = localStorage.getItem('mySuiteTheme') || 'light'; } catch (e) {}
+  applySuiteTheme(savedTheme);
+  var tBtn = document.getElementById('drToggleTheme');
+  if (tBtn) {
+    tBtn.onclick = function() {
+      applySuiteTheme(document.body.classList.contains('dark-mode') ? 'light' : 'dark');
+    };
+  }
+  window.__applySuiteTheme = applySuiteTheme;
+
+  // 2. Admin Live Search input listener
+  var admSearch = document.getElementById('adminSearchInput');
+  if (admSearch) {
+    admSearch.addEventListener('input', function() {
+      if (typeof window.__filterAdminUsers === 'function') window.__filterAdminUsers();
+    });
+  }
+
+  // 3. In-App Update Notification (checks ./version.json when online)
+  var ubClose = document.getElementById('updateBannerClose');
+  if (ubClose) {
+    ubClose.onclick = function() {
+      var ub = document.getElementById('updateBanner');
+      if (ub) ub.style.display = 'none';
+    };
+  }
+  if (navigator.onLine) {
+    fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(remote) {
+        if (!remote || !remote.build) return;
+        var curBuild = (window.__APP_INFO && Number(window.__APP_INFO.build)) || 0;
+        if (Number(remote.build) > curBuild) {
+          var ub = document.getElementById('updateBanner');
+          var txt = document.getElementById('updateBannerText');
+          var lnk = document.getElementById('updateBannerLink');
+          if (txt) txt.textContent = '🚀 New Update Available: v' + (remote.version || remote.build);
+          if (lnk && remote.apkUrl) lnk.href = remote.apkUrl;
+          if (ub) ub.style.display = 'flex';
+        }
+      })
+      .catch(function() {});
+  }
+})();
+</script>
+
 </body>
 </html>

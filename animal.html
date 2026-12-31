@@ -69,6 +69,37 @@ button.danger{background:#dc2626}
   .invoice-paper{padding:14mm 12mm!important;border:0!important}
   @page{size:A4;margin:10mm}
 }
+
+/* Live Search Input */
+.listSearch{
+  width:100%;padding:9px 12px;border:1px solid #cbd5e1;border-radius:10px;
+  font-size:13.5px;background:#f8fafc;color:#0f172a;margin-bottom:10px;outline:none;
+}
+.listSearch:focus{border-color:#15803d;box-shadow:0 0 0 3px rgba(21,128,61,.14)}
+
+/* Professional High-Contrast Dark Mode */
+body.dark-mode{background:#0b1220 !important;color:#f1f5f9 !important}
+body.dark-mode .card{background:#111827 !important;border-color:#334155 !important;color:#f1f5f9 !important}
+body.dark-mode h2, body.dark-mode h3, body.dark-mode h4, body.dark-mode b, body.dark-mode label{color:#f8fafc}
+body.dark-mode .muted{color:#cbd5e1 !important}
+body.dark-mode .row{background:#1e293b !important;border-color:#334155 !important;color:#f1f5f9 !important}
+body.dark-mode input, body.dark-mode select, body.dark-mode textarea, body.dark-mode .listSearch{
+  background:#0f172a !important;border-color:#475569 !important;color:#f8fafc !important;
+}
+body.dark-mode table th{background:#1e293b !important;color:#f8fafc !important;border-color:#334155 !important}
+body.dark-mode table td{background:#0f172a !important;color:#e2e8f0 !important;border-color:#334155 !important}
+body.dark-mode .subtabs button{background:#1e293b;color:#cbd5e1;border-color:#334155}
+body.dark-mode .subtabs button.active{background:#15803d;color:#fff;border-color:#15803d}
+/* Keep printable invoice/receipt paper strictly crisp white + dark text */
+body.dark-mode .invoice-paper, body.dark-mode .invoice-paper *{color:#0f172a}
+body.dark-mode .invoice-paper{background:#ffffff !important}
+body.dark-mode .invoice-paper table th{background:#dcfce7 !important;color:#14532d !important}
+body.dark-mode .invoice-paper table td{background:#ffffff !important;color:#0f172a !important}
+
+/* Thermal Print Preview Size Modes */
+.pdf-size-btn{padding:5px 9px !important;font-size:11.5px !important;margin:0 !important;border-radius:7px !important;background:#e2e8f0 !important;color:#0f172a !important;font-weight:700 !important}
+.pdf-size-btn.active{background:#14532d !important;color:#fff !important}
+
 </style>
 </head>
 <body>
@@ -744,6 +775,11 @@ function openPdfPreviewModal(title, bodyHtml) {
   modal.innerHTML = `<div id="pdfPreviewCard" style="background:#fff;border-radius:14px;width:100%;max-width:720px;max-height:94vh;overflow:auto;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)">
     <div id="pdfPreviewBar" style="position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:10px">
       <b style="font-size:14px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</b>
+      <div style="display:flex;align-items:center;gap:4px;flex-shrink:0">
+        <button type="button" class="pdf-size-btn active" onclick="setPdfPageSize('a4', this)">A4</button>
+        <button type="button" class="pdf-size-btn" onclick="setPdfPageSize('80mm', this)">80mm</button>
+        <button type="button" class="pdf-size-btn" onclick="setPdfPageSize('58mm', this)">58mm</button>
+      </div>
       <div style="display:flex;align-items:center;gap:6px">
         <button style="background:#166534;padding:7px 12px;margin:0;font-size:13px" onclick="window.print()">🖨️ Print / Save PDF</button>
         <button class="secondary" style="background:#e2e8f0;color:#0f172a;padding:7px 11px;margin:0;font-size:14px;font-weight:800" onclick="closePdfPreviewModal()" title="Close">✕</button>
@@ -922,7 +958,8 @@ function page(p) {
     </div>`;
     let body = "";
     if (activeTab === "list") {
-      body = orders.slice().reverse().map(orderRow).join("") || '<p class="muted">No invoices yet.</p>';
+      body = `<input id="invSearchInput" class="listSearch" type="search" placeholder="Search invoices by invoice no, customer, code, or date..." oninput="filterDomList('invListWrap', this.value)">
+      <div id="invListWrap">${orders.slice().reverse().map(orderRow).join("") || '<p class="muted">No invoices yet.</p>'}</div>`;
     } else {
       body = `<div class="grid">
         <div><label>Invoice No (Editable)</label><input id="oinvno" value="${esc(invNoShow)}" oninput="this.dataset.manual='1'" placeholder="e.g. 260000001"></div>
@@ -963,7 +1000,8 @@ function page(p) {
     </div>`;
     let body = "";
     if (activeColTab === "list") {
-      body = collections.slice().reverse().map(x => `<div class="row">
+      body = `<input id="colSearchInput" class="listSearch" type="search" placeholder="Search collections by col no, customer, MR/ref, method, or date..." oninput="filterDomList('colListWrap', this.value)">
+      <div id="colListWrap">${collections.slice().reverse().map(x => `<div class="row">
         <b>Col No: ${esc(x.collection_no || "-")}</b>${x.batchId && collections.filter(b => b.batchId === x.batchId).length > 1 ? ` <span style="font-size:10.5px;background:#dcfce7;color:#14532d;padding:1px 7px;border-radius:99px;font-weight:700">Multi (${collections.filter(b => b.batchId === x.batchId).length})</span>` : ""} | ${esc(x.date)} | <b>${esc(x.customerName)}</b><br>
         <span class="muted">Method: ${esc(x.method || "Cash")} ${x.invoice_no ? "| Ref: " + esc(x.invoice_no) : ""}</span><br>
         <b>Tk ${money(x.amount)}</b><br>
@@ -973,7 +1011,7 @@ function page(p) {
         <button style="background:#0284c7" onclick="saveCollectionPhoto('${x.id}')">Save Photo</button>
         <button style="background:#7c3aed" onclick="openCollectionMessage('${x.id}')">Send Message</button>
         <button class="danger" onclick="deleteRecord('collections','${x.id}')">Delete</button>
-      </div>`).join("") || '<p class="muted">No collections yet.</p>';
+      </div>`).join("") || '<p class="muted">No collections yet.</p>'}</div>`;
     } else {
       body = `<div class="grid">
         <div><label>Collection No (Editable)</label><input id="ccolno" value="${esc(colNoShow)}" oninput="this.dataset.manual='1'" placeholder="e.g. 260000001"></div>
@@ -1004,6 +1042,7 @@ function page(p) {
       <div id="ledgerOut"></div>
       <button class="secondary no-print" onclick="window.print()">Print / PDF</button>
       <button class="no-print" style="background:#0284c7" onclick="saveSectionPhoto('ledgerOut', 'Customer_Ledger')">Save Photo</button>
+      <button class="no-print" style="background:#0f766e" onclick="exportSectionCsv('ledgerOut', 'Customer_Ledger')">Export CSV</button>
     </div>`;
   }
 
@@ -1014,6 +1053,7 @@ function page(p) {
       <div id="prodLedgerOut"></div>
       <button class="secondary no-print" onclick="window.print()">Print / PDF</button>
       <button class="no-print" style="background:#0284c7" onclick="saveSectionPhoto('prodLedgerOut', 'Product_Ledger')">Save Photo</button>
+      <button class="no-print" style="background:#0f766e" onclick="exportSectionCsv('prodLedgerOut', 'Product_Ledger')">Export CSV</button>
     </div>`;
   }
 
@@ -1035,6 +1075,7 @@ function page(p) {
       <button onclick="renderSalesColReport()">Generate Report</button>
       <button class="secondary no-print" onclick="window.print()">Print / PDF</button>
       <button class="no-print" style="background:#0284c7" onclick="saveSectionPhoto('scReportOut', 'Sales_Collection_Report')">Save Photo</button>
+      <button class="no-print" style="background:#0f766e" onclick="exportSectionCsv('scReportOut', 'Sales_Collection_Report')">Export CSV</button>
       <div id="scReportOut" style="margin-top:12px"></div>
     </div>`;
   }
@@ -2168,5 +2209,97 @@ page("dashboard");
 
 <div style="text-align:center;font-size:11px;color:#94a3b8;padding:18px 8px 28px;letter-spacing:.3px">Smart Management System</div>
 <script>try{applyCustomAppTitle();}catch(e){}</script>
+
+<script>
+// Live Search helper for Invoice List & Collection List
+function filterDomList(wrapId, query) {
+  var wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  var q = String(query || '').trim().toLowerCase();
+  wrap.querySelectorAll('.row').forEach(function(row) {
+    row.style.display = (!q || row.textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+  });
+}
+
+// Print Page Size switcher (A4 / 80mm / 58mm thermal)
+function setPdfPageSize(size, btn) {
+  document.querySelectorAll('.pdf-size-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  var card = document.getElementById('pdfPreviewCard');
+  if (card) {
+    if (size === '58mm') card.style.maxWidth = '260px';
+    else if (size === '80mm') card.style.maxWidth = '340px';
+    else card.style.maxWidth = '720px';
+  }
+  var st = document.getElementById('dynamicPrintPageStyle');
+  if (!st) {
+    st = document.createElement('style');
+    st.id = 'dynamicPrintPageStyle';
+    document.head.appendChild(st);
+  }
+  if (size === '58mm') {
+    st.textContent = '@media print { @page { size: 58mm auto; margin: 2mm; } #pdfPreviewCard { max-width: 58mm !important; padding: 2mm !important; font-size: 9px !important; } }';
+  } else if (size === '80mm') {
+    st.textContent = '@media print { @page { size: 80mm auto; margin: 3mm; } #pdfPreviewCard { max-width: 80mm !important; padding: 3mm !important; font-size: 10px !important; } }';
+  } else {
+    st.textContent = '@media print { @page { size: A4 portrait; margin: 10mm; } }';
+  }
+}
+
+// Excel / CSV Export helper (supports tables & row-based ledgers)
+function exportSectionCsv(containerId, filePrefix) {
+  var el = document.getElementById(containerId);
+  if (!el || !el.textContent.trim()) {
+    alert('Please generate a report first before exporting CSV.');
+    return;
+  }
+  var escCsv = function(v) {
+    var s = String(v || '').replace(/\s+/g, ' ').trim();
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  var rows = [];
+  var tables = el.querySelectorAll('table');
+  if (tables.length) {
+    tables.forEach(function(tbl) {
+      tbl.querySelectorAll('tr').forEach(function(tr) {
+        var cells = Array.from(tr.querySelectorAll('th, td')).map(function(td) { return escCsv(td.textContent); });
+        if (cells.length) rows.push(cells.join(','));
+      });
+      rows.push('');
+    });
+  } else {
+    el.querySelectorAll('p, .row').forEach(function(node) {
+      var line = node.textContent.replace(/\s+/g, ' ').trim();
+      if (line) rows.push(escCsv(line));
+    });
+  }
+  if (!rows.length) {
+    alert('No data available to export.');
+    return;
+  }
+  var csv = '\uFEFF' + rows.join('\r\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filePrefix + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+}
+
+// Dark Mode sync from parent index.html
+(function() {
+  function applyAnimalTheme(theme) {
+    document.body.classList.toggle('dark-mode', theme === 'dark');
+  }
+  try { applyAnimalTheme(localStorage.getItem('mySuiteTheme') || 'light'); } catch (e) {}
+  window.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'setTheme') applyAnimalTheme(e.data.theme);
+  });
+})();
+</script>
+
 </body>
 </html>
