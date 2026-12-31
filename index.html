@@ -2992,6 +2992,10 @@ function renderAvatar(el, photo, name) {
 }
 
 
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
 const VERIFIED_BADGES = {
   blue:     { label: 'Blue Verified',    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' },
   gold:     { label: 'Gold Pro',         svg: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 16L3 7l5.5 4L12 5l3.5 6L21 7l-2 9H5zm0 2h14v2H5v-2z"/></svg>' },
@@ -3586,9 +3590,7 @@ function fmtMoney(n) {
   const num = Number(n) || 0;
   return '৳' + num.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }
-function escHtml(s) {
-  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-}
+
 
 async function loadAdminUsers() {
   if (!isOwnerAdmin()) return;
