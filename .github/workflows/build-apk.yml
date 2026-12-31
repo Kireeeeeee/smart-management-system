@@ -13,6 +13,9 @@ on:
       - '.github/workflows/build-apk.yml'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -112,3 +115,11 @@ jobs:
         with:
           name: Smart-Management-APK
           path: Smart-Management.apk
+
+      - name: Publish Public Direct APK Download Link
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Smart Management Latest APK
+          files: Smart-Management.apk
+          body: Direct download link for the latest signed Smart Management Android APK.
