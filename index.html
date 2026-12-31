@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1769ff">
 <link rel="manifest" href="./manifest.json">
-<title>My Apps — Smart Management System</title>
+<meta name="application-name" content="Management System">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Management System">
+<title>Management System</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eef4ff;color:#1e293b}
@@ -288,6 +291,79 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
   width:100%;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;
   font-size:12px;margin-top:6px;background:#fff;color:#0f172a;font-weight:600
 }
+
+/* Verified Profile Picture Badges & Exclusive Owner Admin Frame */
+.avatarWrap{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  flex-shrink:0;border-radius:50%;padding:3px;background:#cbd5e1;
+}
+.avatarWrap.sm{width:46px;height:46px;padding:2.5px}
+.avatarWrap.md{width:62px;height:62px;padding:3px}
+.avatarWrap .avatarInner{
+  width:100%;height:100%;border-radius:50%;background:#e8f0ff;color:#1769ff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;
+  overflow:hidden;border:2px solid #fff;font-size:22px;
+}
+.avatarWrap.sm .avatarInner{font-size:17px;border-width:1.5px}
+.avatarWrap .avatarInner img{width:100%;height:100%;object-fit:cover;display:block}
+.avatarWrap .badgeIcon{
+  position:absolute;right:-2px;bottom:-2px;width:21px;height:21px;border-radius:50%;
+  display:none;align-items:center;justify-content:center;
+  border:2px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.28);z-index:2;
+}
+.avatarWrap.sm .badgeIcon{width:18px;height:18px;right:-2px;bottom:-2px;border-width:1.5px}
+.avatarWrap .badgeIcon svg{width:12px;height:12px;display:block}
+.avatarWrap.sm .badgeIcon svg{width:10px;height:10px}
+
+.avatarWrap.vb-blue{background:linear-gradient(135deg,#0066ff,#38bdf8,#0052cc);box-shadow:0 0 10px rgba(0,102,255,.35)}
+.avatarWrap.vb-blue .badgeIcon{display:flex;background:linear-gradient(135deg,#0066ff,#2563eb)}
+
+.avatarWrap.vb-gold{background:linear-gradient(135deg,#f59e0b,#fde047,#b45309);box-shadow:0 0 12px rgba(245,158,11,.42)}
+.avatarWrap.vb-gold .badgeIcon{display:flex;background:linear-gradient(135deg,#eab308,#ca8a04)}
+
+.avatarWrap.vb-emerald{background:linear-gradient(135deg,#00c853,#34d399,#047857);box-shadow:0 0 10px rgba(0,200,83,.35)}
+.avatarWrap.vb-emerald .badgeIcon{display:flex;background:linear-gradient(135deg,#00c853,#059669)}
+
+.avatarWrap.vb-diamond{background:linear-gradient(135deg,#00e5ff,#818cf8,#c084fc,#00e5ff);box-shadow:0 0 12px rgba(0,229,255,.45)}
+.avatarWrap.vb-diamond .badgeIcon{display:flex;background:linear-gradient(135deg,#06b6d4,#8b5cf6)}
+
+.avatarWrap.vb-ruby{background:linear-gradient(135deg,#ff1744,#fb7185,#be123c);box-shadow:0 0 11px rgba(255,23,68,.38)}
+.avatarWrap.vb-ruby .badgeIcon{display:flex;background:linear-gradient(135deg,#ff1744,#e11d48)}
+
+.avatarWrap.vb-platinum{background:linear-gradient(135deg,#cbd5e1,#64748b,#f1f5f9,#475569);box-shadow:0 0 10px rgba(100,116,139,.35)}
+.avatarWrap.vb-platinum .badgeIcon{display:flex;background:linear-gradient(135deg,#475569,#1e293b)}
+
+.avatarWrap.vb-admin{
+  background:conic-gradient(from 0deg,#d4af37,#0f172a,#facc15,#0f172a,#d4af37);
+  padding:4px;box-shadow:0 0 0 2px #0f172a,0 0 14px rgba(212,175,55,.65);
+}
+.avatarWrap.vb-admin .avatarInner{border:2px solid #d4af37}
+.avatarWrap.vb-admin .badgeIcon{display:flex;background:linear-gradient(135deg,#0f172a,#1e293b);border-color:#d4af37}
+
+.vBadgePill{
+  display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;
+  padding:2px 8px;border-radius:99px;margin-left:5px;vertical-align:middle;white-space:nowrap;
+}
+.vBadgePill.vb-blue{background:#dbeafe;color:#1d4ed8}
+.vBadgePill.vb-gold{background:#fef9c3;color:#a16207}
+.vBadgePill.vb-emerald{background:#dcfce7;color:#047857}
+.vBadgePill.vb-diamond{background:linear-gradient(90deg,#cffafe,#f3e8ff);color:#6d28d9}
+.vBadgePill.vb-ruby{background:#ffe4e6;color:#be123c}
+.vBadgePill.vb-platinum{background:#e2e8f0;color:#334155}
+.vBadgePill.vb-admin{background:#0f172a;color:#facc15;border:1px solid #d4af37}
+
+.adminBadgeSelect{
+  padding:5px 7px;border:1px solid #cbd5e1;border-radius:8px;font-size:11.5px;
+  font-weight:600;color:#0f172a;background:#f8fafc;cursor:pointer;max-width:165px;
+}
+#cloudFab.vb-blue{box-shadow:0 0 0 3px #0066ff,0 4px 14px rgba(0,102,255,.45)}
+#cloudFab.vb-gold{box-shadow:0 0 0 3px #eab308,0 4px 14px rgba(234,179,8,.5)}
+#cloudFab.vb-emerald{box-shadow:0 0 0 3px #00c853,0 4px 14px rgba(0,200,83,.45)}
+#cloudFab.vb-diamond{box-shadow:0 0 0 3px #06b6d4,0 4px 16px rgba(139,92,246,.5)}
+#cloudFab.vb-ruby{box-shadow:0 0 0 3px #ff1744,0 4px 14px rgba(255,23,68,.45)}
+#cloudFab.vb-platinum{box-shadow:0 0 0 3px #64748b,0 4px 14px rgba(71,85,105,.45)}
+#cloudFab.vb-admin{box-shadow:0 0 0 3px #d4af37,0 0 0 5px #0f172a,0 4px 18px rgba(212,175,55,.55)}
+
 </style>
 </head>
 <body>
@@ -340,7 +416,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
 <aside id="appDrawer" aria-label="App Navigation Menu">
   <div class="drHead">
     <div class="drAppIcon">📊</div>
-    <p class="drTitle" id="drAppName">Smart Management</p>
+    <p class="drTitle" id="drAppName">Management System</p>
     <p class="drSub" id="drAppVersion">Version 1.0.00000012</p>
     <p class="drSub" id="drUserCode" style="margin-top:4px;font-weight:700;letter-spacing:.5px;color:#bfdbfe"></p>
     <p class="drSub" id="drUserEmail" style="margin-top:2px;opacity:.85;word-break:break-all"></p>
@@ -398,9 +474,9 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
     <!-- Tab 1: Sync Status -->
     <div id="paneStatus" class="tabPane active">
       <div class="profHead">
-        <div class="profAvatar" id="statusAvatar">👤</div>
+        <div class="avatarWrap md" id="statusAvatarWrap"><div class="avatarInner" id="statusAvatar">👤</div><span class="badgeIcon" id="statusAvatarBadgeIcon"></span></div>
         <div class="profMeta">
-          <div class="profName"><span id="statusName">User</span><span id="statusCodeBadge" class="codeBadge" style="display:none"></span></div>
+          <div class="profName"><span id="statusName">User</span><span id="statusVerifiedPill" class="vBadgePill" style="display:none"></span><span id="statusCodeBadge" class="codeBadge" style="display:none"></span></div>
           <div class="profEmail"><span id="cloudUserEmail"></span><span id="statusVerifyBadge" class="verifyBadge no" style="display:none">Unverified</span></div>
         </div>
       </div>
@@ -415,7 +491,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff}
     <!-- Tab 2: Edit Profile -->
     <div id="paneProfile" class="tabPane">
       <div class="editAvatarRow">
-        <div class="profAvatar" id="editAvatarPreview">👤</div>
+        <div class="avatarWrap md" id="editAvatarWrap"><div class="avatarInner" id="editAvatarPreview">👤</div><span class="badgeIcon" id="editAvatarBadgeIcon"></span></div>
         <div style="display:flex;flex-direction:column;gap:6px">
           <input id="profPhotoInput" type="file" accept="image/*" style="display:none">
           <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -2773,7 +2849,7 @@ function clearFrames(){
   }
 }
 function openApp(name, forceReload){
-  if (name !== 'sales' && name !== 'animal') name = 'hisab';
+  if (name !== 'hisab' && name !== 'sales' && name !== 'animal') name = 'animal';
   currentApp = name;
   if(forceReload && frames[name]){
     frames[name].parentNode.removeChild(frames[name]);
@@ -2792,7 +2868,7 @@ function openApp(name, forceReload){
     frames[name] = f;
   }
   for(const k in frames) frames[k].style.display = (k === name) ? 'block' : 'none';
-  document.title = frames[name].title;
+  document.title = 'Management System — ' + frames[name].title;
   try{ localStorage.setItem('mySuiteActiveApp', name); }catch(e){}
 }
 window.addEventListener('message', e => {
@@ -2879,7 +2955,7 @@ const DEVICE_SESSION_ID = Math.random().toString(36).slice(2) + Date.now().toStr
 let activeUser = null;
 let workingUid = null;
 let managingInfo = null;
-let userProfile = { displayName: '', phone: '', photo: '', accountCode: '', customNames: { ...DEFAULT_APP_NAMES } };
+let userProfile = { displayName: '', phone: '', photo: '', accountCode: '', verifiedBadge: '', customNames: { ...DEFAULT_APP_NAMES } };
 let pendingPhoto = null; // null = unchanged, '' = removed, dataURL = new photo
 let authMode = 'login';
 let lastSyncedHash = { hisab: '', sales: '', animal: '' };
@@ -2912,6 +2988,76 @@ function renderAvatar(el, photo, name) {
   } else {
     const ch = (name || '').trim().charAt(0).toUpperCase();
     el.textContent = ch || '👤';
+  }
+}
+
+
+const VERIFIED_BADGES = {
+  blue:     { label: 'Blue Verified',    svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' },
+  gold:     { label: 'Gold Pro',         svg: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M5 16L3 7l5.5 4L12 5l3.5 6L21 7l-2 9H5zm0 2h14v2H5v-2z"/></svg>' },
+  emerald:  { label: 'Emerald Official', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 9.5-7 10-3.5-.5-7-5-7-10V6l7-4z"/><polyline points="9 12 11 14 15 10"/></svg>' },
+  diamond:  { label: 'Diamond VIP',      svg: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>' },
+  ruby:     { label: 'Ruby Elite',       svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' },
+  platinum: { label: 'Platinum Leader',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="8.5 12.5 11 15 15.5 9.5"/></svg>' },
+  admin:    { label: 'Owner Admin',      svg: '<svg viewBox="0 0 24 24" fill="#facc15"><path d="M12 2l8 4v6c0 5.2-3.4 9.7-8 10.5C7.4 21.7 4 17.2 4 12V6l8-4zm-4.5 11.5h9l1-5-3 2-2.5-3.5-2.5 3.5-3-2 1 5z"/></svg>' }
+};
+
+function resolveEffectiveBadge(rawBadge, email) {
+  if (email && String(email).toLowerCase() === ADMIN_EMAIL) return 'admin';
+  return (rawBadge && VERIFIED_BADGES[rawBadge] && rawBadge !== 'admin') ? rawBadge : '';
+}
+
+function applyBadgeToAvatarWrap(wrapEl, iconEl, badgeKey) {
+  if (!wrapEl) return;
+  ['vb-blue','vb-gold','vb-emerald','vb-diamond','vb-ruby','vb-platinum','vb-admin'].forEach((c) => wrapEl.classList.remove(c));
+  if (badgeKey && VERIFIED_BADGES[badgeKey]) {
+    wrapEl.classList.add('vb-' + badgeKey);
+    if (iconEl) iconEl.innerHTML = VERIFIED_BADGES[badgeKey].svg;
+  } else if (iconEl) {
+    iconEl.innerHTML = '';
+  }
+}
+
+function applyBadgeToPill(pillEl, badgeKey) {
+  if (!pillEl) return;
+  ['vb-blue','vb-gold','vb-emerald','vb-diamond','vb-ruby','vb-platinum','vb-admin'].forEach((c) => pillEl.classList.remove(c));
+  if (badgeKey && VERIFIED_BADGES[badgeKey]) {
+    pillEl.classList.add('vb-' + badgeKey);
+    pillEl.textContent = (badgeKey === 'admin' ? '👑 ' : '✓ ') + VERIFIED_BADGES[badgeKey].label + (badgeKey === 'admin' ? ' • ADMIN ONLY' : '');
+    pillEl.style.display = 'inline-flex';
+  } else {
+    pillEl.style.display = 'none';
+  }
+}
+
+function buildAdminBadgeAvatarHtml(photo, name, badgeKey) {
+  const inner = photo
+    ? '<img src="' + photo + '" alt="Profile">'
+    : escHtml(((name || '').trim().charAt(0).toUpperCase()) || '👤');
+  const cls = badgeKey && VERIFIED_BADGES[badgeKey] ? ' vb-' + badgeKey : '';
+  const icon = badgeKey && VERIFIED_BADGES[badgeKey] ? VERIFIED_BADGES[badgeKey].svg : '';
+  return '<div class="avatarWrap sm' + cls + '"><div class="avatarInner">' + inner + '</div><span class="badgeIcon">' + icon + '</span></div>';
+}
+
+async function setAdminUserBadge(uid, badgeKey) {
+  if (!isOwnerAdmin() || !uid) return;
+  try {
+    const clean = (badgeKey && VERIFIED_BADGES[badgeKey] && badgeKey !== 'admin') ? badgeKey : '';
+    await setDoc(doc(db, 'users', uid), { verifiedBadge: clean, updatedAt: Date.now() }, { merge: true });
+    if (window.__adminUsersCache) {
+      const target = window.__adminUsersCache.find((u) => u.uid === uid);
+      if (target) target.verifiedBadge = clean;
+    }
+    if (activeUser && uid === activeUser.uid) {
+      userProfile.verifiedBadge = clean;
+      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(userProfile));
+      refreshProfileUI();
+    }
+    showToast(clean ? ('🏅 Assigned ' + VERIFIED_BADGES[clean].label) : 'Verified badge removed');
+    loadAdminUsers();
+  } catch (err) {
+    console.error('Badge update error:', err);
+    showToast('⚠️ Failed to update badge: ' + (err.message || err.code || 'Error'), 4000);
   }
 }
 
@@ -2957,6 +3103,15 @@ function refreshProfileUI() {
   if ($('profSalesName')) $('profSalesName').value = cn.sales;
   if ($('profAnimalName')) $('profAnimalName').value = cn.animal;
   applyCustomAppNamesUI(cn);
+  const effectiveBadge = resolveEffectiveBadge(userProfile.verifiedBadge, activeUser ? activeUser.email : '');
+  applyBadgeToAvatarWrap($('statusAvatarWrap'), $('statusAvatarBadgeIcon'), effectiveBadge);
+  applyBadgeToAvatarWrap($('editAvatarWrap'), $('editAvatarBadgeIcon'), effectiveBadge);
+  applyBadgeToPill($('statusVerifiedPill'), effectiveBadge);
+  const fabEl = $('cloudFab');
+  if (fabEl) {
+    ['vb-blue','vb-gold','vb-emerald','vb-diamond','vb-ruby','vb-platinum','vb-admin'].forEach((c) => fabEl.classList.remove(c));
+    if (effectiveBadge) fabEl.classList.add('vb-' + effectiveBadge);
+  }
   updateVerifyUI();
 }
 
@@ -2999,17 +3154,42 @@ function updateVerifyUI() {
 }
 
 async function ensurePermanentAccountCode(user) {
-  if (userProfile.accountCode) return userProfile.accountCode;
+  if (userProfile.accountCode) {
+    if (navigator.onLine && user && user.uid) {
+      getDoc(doc(db, 'users', user.uid)).then((uSnap) => {
+        if (uSnap.exists() && uSnap.data()) {
+          const remoteBadge = String(uSnap.data().verifiedBadge || '');
+          if (remoteBadge !== (userProfile.verifiedBadge || '')) {
+            userProfile.verifiedBadge = remoteBadge;
+            localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(userProfile));
+            refreshProfileUI();
+          }
+        }
+      }).catch(() => {});
+    }
+    return userProfile.accountCode;
+  }
   if (!navigator.onLine || !user || !user.uid) return '';
   try {
     // First check if users/{uid} already has accountCode in Firestore
     const uRef = doc(db, 'users', user.uid);
     const uSnap = await getDoc(uRef);
-    if (uSnap.exists() && uSnap.data() && uSnap.data().accountCode) {
-      userProfile.accountCode = String(uSnap.data().accountCode);
-      localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(userProfile));
-      refreshProfileUI();
-      return userProfile.accountCode;
+    if (uSnap.exists() && uSnap.data()) {
+      const ud = uSnap.data();
+      let changed = false;
+      if (ud.verifiedBadge !== undefined && ud.verifiedBadge !== userProfile.verifiedBadge) {
+        userProfile.verifiedBadge = String(ud.verifiedBadge || '');
+        changed = true;
+      }
+      if (ud.accountCode) {
+        userProfile.accountCode = String(ud.accountCode);
+        changed = true;
+      }
+      if (changed) {
+        localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(userProfile));
+        refreshProfileUI();
+      }
+      if (ud.accountCode) return userProfile.accountCode;
     }
     // Atomically increment meta/userCounter to assign MY00001, MY00002, ...
     const counterRef = doc(db, 'meta', 'userCounter');
@@ -3434,11 +3614,30 @@ async function loadAdminUsers() {
       const phone = u.phone ? ' • ' + escHtml(u.phone) : '';
       const updated = u.updatedAt ? new Date(u.updatedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
       const label = (u.accountCode ? u.accountCode + ' — ' : '') + (u.displayName || u.email || 'User');
-      return '<div class="adminUserCard">' +
+      const isTargetAdmin = u.email && String(u.email).toLowerCase() === ADMIN_EMAIL;
+      const effBadge = resolveEffectiveBadge(u.verifiedBadge, u.email);
+      const pillHtml = effBadge ? '<span class="vBadgePill vb-' + effBadge + '">' + (effBadge === 'admin' ? '👑 Owner Admin • ADMIN ONLY' : '✓ ' + VERIFIED_BADGES[effBadge].label) + '</span>' : '';
+      const badgeCtrl = isTargetAdmin
+        ? '<div class="adminUserSub" style="margin-top:4px;color:#a16207;font-weight:700">🔒 Locked Exclusive Admin Badge</div>'
+        : '<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+            '<span style="font-size:11px;font-weight:700;color:#475569">Badge:</span>' +
+            '<select class="adminBadgeSelect" data-uid="' + escHtml(u.uid) + '">' +
+              '<option value=""' + (!u.verifiedBadge ? ' selected' : '') + '>None</option>' +
+              '<option value="blue"' + (u.verifiedBadge === 'blue' ? ' selected' : '') + '>Blue Verified</option>' +
+              '<option value="gold"' + (u.verifiedBadge === 'gold' ? ' selected' : '') + '>Gold Pro</option>' +
+              '<option value="emerald"' + (u.verifiedBadge === 'emerald' ? ' selected' : '') + '>Emerald Official</option>' +
+              '<option value="diamond"' + (u.verifiedBadge === 'diamond' ? ' selected' : '') + '>Diamond VIP</option>' +
+              '<option value="ruby"' + (u.verifiedBadge === 'ruby' ? ' selected' : '') + '>Ruby Elite</option>' +
+              '<option value="platinum"' + (u.verifiedBadge === 'platinum' ? ' selected' : '') + '>Platinum Leader</option>' +
+            '</select>' +
+          '</div>';
+      return '<div class="adminUserCard" style="align-items:flex-start;gap:10px">' +
+        buildAdminBadgeAvatarHtml(u.photo || '', u.displayName || u.email || 'User', effBadge) +
         '<div class="adminUserMeta">' +
-          '<div class="adminUserName">' + name + code + '</div>' +
+          '<div class="adminUserName">' + name + code + pillHtml + '</div>' +
           '<div class="adminUserSub">' + email + phone + '</div>' +
           '<div class="adminUserSub" style="color:#64748b">Last active: ' + escHtml(updated) + '</div>' +
+          badgeCtrl +
         '</div>' +
         '<div style="display:flex;flex-direction:column;gap:6px">' +
           '<button class="adminViewBtn" type="button" data-uid="' + escHtml(u.uid) + '" data-label="' + escHtml(label) + '">View</button>' +
@@ -3455,6 +3654,9 @@ async function loadAdminUsers() {
     });
     $('adminUsersWrap').querySelectorAll('.adminKeyBtn').forEach((btn) => {
       btn.onclick = () => openViewerPermEditor(btn.dataset.uid, btn.dataset.label);
+    });
+    $('adminUsersWrap').querySelectorAll('.adminBadgeSelect').forEach((sel) => {
+      sel.onchange = () => setAdminUserBadge(sel.dataset.uid, sel.value);
     });
   } catch (err) {
     console.error('Admin users error:', err);
@@ -4057,8 +4259,8 @@ window.__firebaseReady = true;
     updateSyncUI(navigator.onLine ? 'error' : 'offline', navigator.onLine ? err.message : '');
   }
 
-  let lastApp = 'hisab';
-  try { lastApp = localStorage.getItem('mySuiteActiveApp') || 'hisab'; } catch (e) {}
+  let lastApp = 'animal';
+  try { lastApp = localStorage.getItem('mySuiteActiveApp') || 'animal'; } catch (e) {}
   window.__suiteApp.openApp(lastApp, true);
   startSyncMonitor();
   listenRemoteChanges();
@@ -4400,8 +4602,8 @@ if ('serviceWorker' in navigator) {
       if (statusEmail) statusEmail.textContent = rawUser.email || '';
       if (statusBox) statusBox.innerHTML = '<b>⚪ Offline Mode (Saved locally, will sync when online)</b>';
 
-      var lastApp = 'hisab';
-      try { lastApp = localStorage.getItem('mySuiteActiveApp') || 'hisab'; } catch (e) {}
+      var lastApp = 'animal';
+      try { lastApp = localStorage.getItem('mySuiteActiveApp') || 'animal'; } catch (e) {}
       if (window.__suiteApp && window.__suiteApp.openApp) {
         window.__suiteApp.openApp(lastApp, false);
       }

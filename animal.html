@@ -156,6 +156,7 @@ let custSubTab = "list";
 let invSubTab = "new";
 let colSubTab = "new";
 let editingCollectionId = null;
+let collectionDraftLines = [];
 let scPeriod = "daily";
 
 function yearPrefixFromDate(dateStr) {
@@ -963,7 +964,7 @@ function page(p) {
     let body = "";
     if (activeColTab === "list") {
       body = collections.slice().reverse().map(x => `<div class="row">
-        <b>Col No: ${esc(x.collection_no || "-")}</b> | ${esc(x.date)} | <b>${esc(x.customerName)}</b><br>
+        <b>Col No: ${esc(x.collection_no || "-")}</b>${x.batchId && collections.filter(b => b.batchId === x.batchId).length > 1 ? ` <span style="font-size:10.5px;background:#dcfce7;color:#14532d;padding:1px 7px;border-radius:99px;font-weight:700">Multi (${collections.filter(b => b.batchId === x.batchId).length})</span>` : ""} | ${esc(x.date)} | <b>${esc(x.customerName)}</b><br>
         <span class="muted">Method: ${esc(x.method || "Cash")} ${x.invoice_no ? "| Ref: " + esc(x.invoice_no) : ""}</span><br>
         <b>Tk ${money(x.amount)}</b><br>
         <button class="secondary" onclick="viewCollection('${x.id}')">View</button>
@@ -981,12 +982,16 @@ function page(p) {
       <label>Customer</label>
       <select id="ccustomer">${customers.map(c => `<option value="${esc(c.cid || c.id)}">${esc(c.name)} (ID: ${esc(c.cid || c.id)})</option>`).join("")}</select>
       <div class="grid">
-        <div><label>Amount (Tk)</label><input id="camount" type="number" value="${editingCol ? esc(editingCol.amount || "") : ""}"></div>
+        <div><label>Amount (Tk)</label><input id="camount" type="number" value="${editingCol ? esc(editingCol.amount || "") : ""}" placeholder="e.g. 1000"></div>
         <div><label>Payment Method</label><select id="cmethod"><option>Cash</option><option>Cash In Hand</option><option>Bank</option><option>bKash</option><option>Other</option></select></div>
       </div>
-      <label>Reference Invoice No (Optional)</label><input id="cinv" value="${editingCol ? esc(editingCol.invoice_no || "") : ""}" placeholder="Optional invoice reference">
+      <label>Reference Invoice / MR No (Optional)</label><input id="cinv" value="${editingCol ? esc(editingCol.invoice_no || "") : ""}" placeholder="Optional invoice or MR reference">
+      ${editingCol ? "" : `<div style="margin:8px 0">
+        <button type="button" class="secondary" style="background:#0f766e;color:#fff" onclick="addCollectionDraftLine()">+ Add Customer to Collection</button>
+      </div>
+      <div id="colDraftWrap">${renderCollectionDraftHtml()}</div>`}
       <button onclick="addCollection()">${editingCol ? "Update Collection" : "Save Collection"}</button>
-      ${editingCol ? `<button class="secondary" onclick="cancelEditCollection()">Cancel Edit</button>` : ""}
+      ${editingCol ? `<button class="secondary" onclick="cancelEditCollection()">Cancel Edit</button>` : (collectionDraftLines.length ? `<button class="secondary" onclick="clearCollectionDraft()">Clear List</button>` : "")}
       <div id="colMsg" class="added-msg"></div>`;
     }
     h = `<div class="card"><h2>Collection</h2>${tabs}${body}</div>`;
@@ -1348,29 +1353,121 @@ function saveMultiInvoice() {
   page("invoice");
 }
 
-function addCollection() {
+function renderCollectionDraftHtml() {
+  if (!collectionDraftLines.length) return "";
+  const total = collectionDraftLines.reduce((s, r) => s + Number(r.amount || 0), 0);
+  return `<div style="background:#f0fdf4;border:1px solid #86efac;border-radius:10px;padding:10px;margin:8px 0">
+    <div style="font-size:12.5px;font-weight:700;color:#14532d;margin-bottom:6px">
+      Added Customers (${collectionDraftLines.length}) — Total: Tk ${money(total)}
+    </div>
+    ${collectionDraftLines.map((r, i) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:${i ? "1px solid #bbf7d0" : "0"}">
+        <div style="font-size:12.5px;color:#0f172a">
+          <b>${esc(r.customerName)}</b> (${esc(r.customerId)})<br>
+          <span class="muted">${esc(r.method)}${r.invoice_no ? " | Ref: " + esc(r.invoice_no) : ""}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <b>Tk ${money(r.amount)}</b>
+          <button type="button" class="danger" style="padding:3px 8px;font-size:11px;margin:0" onclick="removeCollectionDraftLine(${i})">✕</button>
+        </div>
+      </div>`).join("")}
+  </div>`;
+}
+
+function addCollectionDraftLine() {
   const c = customers.find(x => String(x.cid || x.id) === String($("ccustomer").value));
   const amt = +$("camount").value || 0;
-  if (!c || amt <= 0) { $("colMsg").textContent = "Select customer and enter valid amount."; return; }
-  const cdate = $("cdate").value || today();
-  const cno = ($("ccolno") && $("ccolno").value.trim()) ? $("ccolno").value.trim() : generateCollectionNo(cdate);
-  const rec = {
-    id: editingCollectionId || uidGen("col_"),
-    collection_no: cno,
+  if (!c || amt <= 0) {
+    $("colMsg").textContent = "Select a customer and enter a valid amount before adding.";
+    return;
+  }
+  collectionDraftLines.push({
     customerId: safe(c.cid || c.id),
     customerName: safe(c.name),
     amount: amt,
-    date: cdate,
-    method: $("cmethod").value,
-    invoice_no: $("cinv").value.trim()
-  };
+    method: $("cmethod").value || "Cash",
+    invoice_no: ($("cinv") ? $("cinv").value.trim() : "")
+  });
+  $("camount").value = "";
+  if ($("cinv")) $("cinv").value = "";
+  $("colMsg").textContent = "Added " + safe(c.name) + " (Tk " + money(amt) + "). Add more or tap Save Collection.";
+  const wrap = $("colDraftWrap");
+  if (wrap) wrap.innerHTML = renderCollectionDraftHtml();
+}
+
+function removeCollectionDraftLine(idx) {
+  collectionDraftLines.splice(idx, 1);
+  const wrap = $("colDraftWrap");
+  if (wrap) wrap.innerHTML = renderCollectionDraftHtml();
+}
+
+function clearCollectionDraft() {
+  collectionDraftLines = [];
+  page("collections");
+}
+
+function addCollection() {
+  const cdate = $("cdate").value || today();
+  const cno = ($("ccolno") && $("ccolno").value.trim()) ? $("ccolno").value.trim() : generateCollectionNo(cdate);
+
   if (editingCollectionId) {
+    const c = customers.find(x => String(x.cid || x.id) === String($("ccustomer").value));
+    const amt = +$("camount").value || 0;
+    if (!c || amt <= 0) { $("colMsg").textContent = "Select customer and enter valid amount."; return; }
+    const existing = collections.find(x => x.id === editingCollectionId) || {};
+    const rec = {
+      id: editingCollectionId,
+      collection_no: cno,
+      batchId: existing.batchId || "",
+      customerId: safe(c.cid || c.id),
+      customerName: safe(c.name),
+      amount: amt,
+      date: cdate,
+      method: $("cmethod").value,
+      invoice_no: $("cinv").value.trim()
+    };
     const idx = collections.findIndex(x => x.id === editingCollectionId);
     if (idx >= 0) collections[idx] = rec;
-  } else {
-    collections.push(rec);
+    editingCollectionId = null;
+    collectionDraftLines = [];
+    saveAllData();
+    colSubTab = "list";
+    page("collections");
+    return;
   }
-  editingCollectionId = null;
+
+  // Multi-customer mode: combine draft lines + currently filled row (if any)
+  const lines = collectionDraftLines.slice();
+  const curCust = customers.find(x => String(x.cid || x.id) === String($("ccustomer").value));
+  const curAmt = +$("camount").value || 0;
+  if (curCust && curAmt > 0) {
+    lines.push({
+      customerId: safe(curCust.cid || curCust.id),
+      customerName: safe(curCust.name),
+      amount: curAmt,
+      method: $("cmethod").value || "Cash",
+      invoice_no: ($("cinv") ? $("cinv").value.trim() : "")
+    });
+  }
+  if (!lines.length) {
+    $("colMsg").textContent = "Add at least one customer with a valid amount.";
+    return;
+  }
+  const batchId = lines.length > 1 ? uidGen("cb_") : "";
+  lines.forEach((ln) => {
+    collections.push({
+      id: uidGen("col_"),
+      collection_no: cno,
+      batchId: batchId,
+      customerId: ln.customerId,
+      customerName: ln.customerName,
+      amount: ln.amount,
+      date: cdate,
+      method: ln.method || "Cash",
+      invoice_no: ln.invoice_no || ""
+    });
+  });
+  collectionDraftLines = [];
   saveAllData();
   colSubTab = "list";
   page("collections");
