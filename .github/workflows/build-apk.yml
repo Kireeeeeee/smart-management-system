@@ -45,6 +45,46 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Set Custom Android App Icon
+        run: |
+          python3 - << 'PYEOF'
+          import os, shutil
+          try:
+              from PIL import Image
+          except ImportError:
+              os.system("pip install pillow -q")
+              from PIL import Image
+
+          src = "icon-512.png" if os.path.exists("icon-512.png") else ("icon-192.png" if os.path.exists("icon-192.png") else None)
+          if not src:
+              print("No custom icon found, keeping default.")
+              raise SystemExit(0)
+
+          img = Image.open(src).convert("RGBA")
+          res_dir = "android/app/src/main/res"
+
+          # Remove default Capacitor adaptive icon XML so Android uses our custom PNGs
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.isdir(anydpi):
+              shutil.rmtree(anydpi)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              resized = img.resize((px, px), Image.LANCZOS)
+              resized.save(os.path.join(d, "ic_launcher.png"), "PNG")
+              resized.save(os.path.join(d, "ic_launcher_round.png"), "PNG")
+              resized.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG")
+          print("Custom Android launcher icons applied from", src)
+          PYEOF
+
       - name: Sync APK Version from version.json
         run: |
           if [ -f version.json ]; then
@@ -53,9 +93,6 @@ jobs:
             sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" android/app/build.gradle
             sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
             echo "Synced APK version -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
-          else
-            VER_CODE=$((github_run_number + 12))
-            echo "version.json not found, keeping default Gradle version"
           fi
 
       - name: Decode permanent signing keystore
@@ -116,4 +153,3 @@ jobs:
           name: Smart Management Latest APK
           files: Smart-Management.apk
           body: Direct download link for the latest signed Management System Android APK.
-          
