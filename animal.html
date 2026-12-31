@@ -58,6 +58,10 @@ button.danger{background:#dc2626}
 .pi-country{font-size:12.5px;color:#1e40af;font-weight:700}
 .pi-pack{font-size:12px;color:#92400e;font-weight:700;background:#fef3c7;padding:2px 8px;border-radius:14px;display:inline-block;margin-top:3px}
 @media print{
+  body.pdf-modal-open > *:not(#pdfPreviewModal){display:none!important}
+  body.pdf-modal-open #pdfPreviewModal{position:static!important;background:#fff!important;padding:0!important;display:block!important}
+  body.pdf-modal-open #pdfPreviewCard{box-shadow:none!important;border:0!important;max-width:100%!important;max-height:none!important;padding:0!important;border-radius:0!important}
+  body.pdf-modal-open #pdfPreviewBar{display:none!important}
   header,.nav,button,.no-print{display:none!important}
   body{background:#fff!important;padding:0!important}
   main{max-width:100%;margin:0;padding:0}
@@ -726,29 +730,40 @@ function viewInvoice(id) {
   $("viewBox").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function openPdfPreviewModal(title, bodyHtml) {
+  let modal = $("pdfPreviewModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "pdfPreviewModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:20070;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.68);padding:10px;";
+    document.body.appendChild(modal);
+  }
+  document.body.classList.add("pdf-modal-open");
+  modal.style.display = "flex";
+  modal.innerHTML = `<div id="pdfPreviewCard" style="background:#fff;border-radius:14px;width:100%;max-width:720px;max-height:94vh;overflow:auto;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)">
+    <div id="pdfPreviewBar" style="position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f1f5f9;border-radius:10px;padding:8px 10px;margin-bottom:10px">
+      <b style="font-size:14px;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(title)}</b>
+      <div style="display:flex;align-items:center;gap:6px">
+        <button style="background:#166534;padding:7px 12px;margin:0;font-size:13px" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button class="secondary" style="background:#e2e8f0;color:#0f172a;padding:7px 11px;margin:0;font-size:14px;font-weight:800" onclick="closePdfPreviewModal()" title="Close">✕</button>
+      </div>
+    </div>
+    <div id="pdfPreviewContent">${bodyHtml}</div>
+  </div>`;
+}
+
+function closePdfPreviewModal() {
+  const modal = $("pdfPreviewModal");
+  if (modal) modal.style.display = "none";
+  document.body.classList.remove("pdf-modal-open");
+}
+
 function savePDF(id) {
   const x = orders.find(o => o.id === id);
   if (!x) return;
   const c = customers.find(cc => String(cc.cid || cc.id) === String(x.customerId));
   const invNo = getDisplayInvNo(x);
-  const html = buildInvoiceTemplate(x, c, true);
-  const w = window.open("", "_blank");
-  if (!w) return alert("Please allow pop-ups to Print / Save PDF.");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Invoice_${invNo}</title>
-    <style>
-      @page{size:A4;margin:10mm}
-      body{font-family:Arial,sans-serif;margin:0;color:#111}
-      .invoice-paper{padding:10mm 8mm;max-width:100%}
-      .inv-sign{display:flex;justify-content:space-between;gap:16px;margin-top:44px;padding-top:8px}
-      .inv-sign div{flex:1;text-align:center;border-top:1px dashed #64748b;padding-top:6px;font-size:12px;color:#475569}
-      .no-print{display:none!important}
-      @media print{#pBar{display:none!important}}
-    </style></head><body>
-    <div id="pBar" style="display:flex;gap:8px;padding:10px;background:#f1f5f9">
-      <button onclick="window.print()" style="flex:1;padding:12px;border:0;border-radius:8px;background:#166534;color:#fff;font-size:15px;font-weight:700;cursor:pointer">📄 Save PDF / Print</button>
-    </div>
-    ${html}</body></html>`);
-  w.document.close();
+  openPdfPreviewModal("Invoice " + invNo, buildInvoiceTemplate(x, c, true));
 }
 
 function orderRow(x) {
@@ -1609,6 +1624,8 @@ function buildInvoiceMessage(x) {
   const lines = [];
   lines.push(formatDMY(x.date || today()));
   lines.push("Invoice");
+  const custLine = (x.customerName || "").trim() + (x.customerId ? ` (${x.customerId})` : "");
+  if (custLine) lines.push(custLine);
 
   let totalKg = 0;
   let totalLtr = 0;
@@ -1624,7 +1641,7 @@ function buildInvoiceMessage(x) {
 
     const pName = (it.productName || "").trim();
     const pPack = (it.pack || "").trim();
-    lines.push((pPack ? `${pName} ${pPack}` : pName) + `,=${qty}`);
+    lines.push((pPack ? `${pName} ${pPack}` : pName) + `=${qty}`);
     if (isFlat) {
       lines.push(`Flat rate=${soldRate}`);
     } else {
@@ -1638,12 +1655,10 @@ function buildInvoiceMessage(x) {
   });
 
   const netAmt = Number(x.net ?? x.total ?? 0);
-  const weightParts = [];
-  if (totalKg > 0) weightParts.push((Number.isInteger(totalKg) ? totalKg : totalKg.toFixed(2)) + " Kg");
-  if (totalLtr > 0) weightParts.push((Number.isInteger(totalLtr) ? totalLtr : totalLtr.toFixed(2)) + " Ltr");
-  const weightStr = weightParts.length ? weightParts.join(" + ") : (totalQty + " Pcs");
+  const combinedKg = totalKg + totalLtr;
+  const kgDisplay = combinedKg > 0 ? (Number.isInteger(combinedKg) ? combinedKg : Number(combinedKg.toFixed(2))) : totalQty;
   const tkStr = Number.isInteger(netAmt) ? netAmt : netAmt.toFixed(2);
-  lines.push(`Total ${weightStr} & ${tkStr} Tk`);
+  lines.push(`Total ${kgDisplay} Kg & ${tkStr} Tk`);
 
   lines.push("Regards");
   lines.push(sig.name || "Your Name");
@@ -1798,15 +1813,15 @@ function openSendMessage(id) {
 
 function buildCollectionMessage(x) {
   const sig = getMsgSig();
+  const custLine = (x.customerName || "").trim() + (x.customerId ? ` (${x.customerId})` : "");
   const lines = [
     formatDMY(x.date || today()),
-    "Collection Receipt",
-    "Col No: " + (x.collection_no || "-"),
-    "Customer: " + (x.customerName || ""),
-    "Amount: " + money(x.amount) + " Tk",
-    "Method: " + (x.method || "Cash")
+    "Collection"
   ];
-  if (x.invoice_no) lines.push("Ref Invoice: " + x.invoice_no);
+  if (custLine) lines.push(custLine);
+  lines.push("Amount: " + money(x.amount) + " Tk");
+  lines.push("Method: " + (x.method || "Cash"));
+  if (x.invoice_no && String(x.invoice_no).trim()) lines.push(String(x.invoice_no).trim());
   lines.push("Regards");
   lines.push(sig.name || "Your Name");
   lines.push(sig.area || "Division, Area");
@@ -1860,12 +1875,7 @@ function viewCollection(id) {
 function saveCollectionPDF(id) {
   const x = collections.find(col => col.id === id);
   if (!x) return;
-  const w = window.open("", "_blank");
-  if (!w) return alert("Please allow pop-ups to Print / Save PDF.");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Collection_${esc(x.collection_no || id)}</title>
-    <style>@page{size:A4;margin:12mm}body{font-family:Arial,sans-serif;margin:0;color:#111}.inv-sign div{flex:1;text-align:center;border-top:1px dashed #64748b;padding-top:6px;font-size:12px}</style>
-    </head><body>${buildCollectionReceiptHtml(x, true)}${'<scr'+'ipt>window.onload=()=>setTimeout(()=>window.print(),300);</scr'+'ipt>'}</body></html>`);
-  w.document.close();
+  openPdfPreviewModal("Collection " + (x.collection_no || ""), buildCollectionReceiptHtml(x, true));
 }
 
 function saveCollectionPhoto(id) {
