@@ -47,40 +47,54 @@ jobs:
 
       - name: Set Custom Android App Icon
         run: |
-          SRC=""
-          [ -f icon-512.png ] && SRC="icon-512.png"
-          [ -z "$SRC" ] && [ -f icon-192.png ] && SRC="icon-192.png"
-          if [ -z "$SRC" ]; then
-            echo "No custom icon found, keeping default."
-            exit 0
-          fi
+          python3 -m pip install --break-system-packages pillow -q
+          python3 - << 'PYEOF'
+          import os, shutil
+          from PIL import Image
 
-          RES="android/app/src/main/res"
-          rm -rf "$RES/mipmap-anydpi-v26"
+          src = "icon-512.png" if os.path.exists("icon-512.png") else ("icon-192.png" if os.path.exists("icon-192.png") else None)
+          if not src:
+              print("No custom icon found, keeping default.")
+              raise SystemExit(0)
 
-          for pair in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
-            DIR="$RES/${pair%%:*}"
-            PX="${pair##*:}"
-            mkdir -p "$DIR"
-            if command -v convert >/dev/null 2>&1; then
-              convert "$SRC" -resize "${PX}x${PX}" "$DIR/ic_launcher.png"
-            else
-              cp "$SRC" "$DIR/ic_launcher.png"
-            fi
-            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_round.png"
-            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_foreground.png"
-          done
-          echo "Custom Android launcher icons applied from $SRC"
+          img = Image.open(src).convert("RGBA")
+          res_dir = "android/app/src/main/res"
 
-      - name: Sync APK Version from version.json
+          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
+          if os.path.isdir(anydpi):
+              shutil.rmtree(anydpi)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, px in sizes.items():
+              d = os.path.join(res_dir, folder)
+              os.makedirs(d, exist_ok=True)
+              resized = img.resize((px, px), Image.LANCZOS)
+              resized.save(os.path.join(d, "ic_launcher.png"), "PNG", optimize=True)
+              resized.save(os.path.join(d, "ic_launcher_round.png"), "PNG", optimize=True)
+              resized.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG", optimize=True)
+          print("Resized custom Android launcher icons cleanly from", src)
+          PYEOF
+
+      - name: Sync APK Version (Never Downgrade)
         run: |
+          VER_NAME="1.0.00000013"
+          VER_CODE=$((100 + ${{ github.run_number }}))
           if [ -f version.json ]; then
             VER_NAME=$(node -p "require('./version.json').version")
-            VER_CODE=$(node -p "require('./version.json').build")
-            sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" android/app/build.gradle
-            sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
-            echo "Synced APK version -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
+            J_CODE=$(node -p "require('./version.json').build")
+            if [ "$J_CODE" -gt "$VER_CODE" ]; then
+              VER_CODE="$J_CODE"
+            fi
           fi
+          sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
+          echo "Synced APK -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
 
       - name: Decode permanent signing keystore
         env:
