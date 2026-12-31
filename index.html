@@ -2959,6 +2959,13 @@ let userProfile = { displayName: '', phone: '', photo: '', accountCode: '', veri
 let pendingPhoto = null; // null = unchanged, '' = removed, dataURL = new photo
 let authMode = 'login';
 let lastSyncedHash = { hisab: '', sales: '', animal: '' };
+let lastAppliedRemoteAt = { hisab: 0, sales: 0, animal: 0 };
+function stableStringify(obj) {
+  if (!obj || typeof obj !== 'object') return JSON.stringify(obj);
+  if (Array.isArray(obj)) return '[' + obj.map(stableStringify).join(',') + ']';
+  const keys = Object.keys(obj).sort();
+  return '{' + keys.map((k) => JSON.stringify(k) + ':' + stableStringify(obj[k])).join(',') + '}';
+}
 let syncTimer = null;
 let unsubHisab = null;
 let unsubSales = null;
@@ -3293,6 +3300,7 @@ async function saveUserDirectoryDoc(user, nameOverride, phoneOverride) {
       displayName: (nameOverride !== undefined ? nameOverride : (userProfile.displayName || user.displayName || '')),
       phone: (phoneOverride !== undefined ? phoneOverride : (userProfile.phone || '')),
       accountCode: userProfile.accountCode || '',
+      photo: userProfile.photo || '',
       customNames: normalizeCustomNames(userProfile.customNames),
       updatedAt: Date.now()
     }, { merge: true });
@@ -3343,7 +3351,7 @@ async function pushAppToCloud(appName, force = false) {
   if (!activeUser || isApplyingRemote) return;
   const keys = getAppKeys(appName);
   const snap = snapshotApp(keys);
-  const serialized = JSON.stringify(snap);
+  const serialized = stableStringify(snap);
 
   if (!force && serialized === lastSyncedHash[appName]) return;
 
@@ -3403,20 +3411,43 @@ function listenRemoteChanges() {
   const targetUid = workingUid || activeUser.uid;
   const bind = (appName, keys) => {
     const ref = doc(db, 'users', targetUid, 'apps', appName);
+    let initialLoad = true;
     return onSnapshot(ref, (docSnap) => {
-      if (!docSnap.exists()) return;
+      if (!docSnap.exists()) { initialLoad = false; return; }
       if (docSnap.metadata.hasPendingWrites) return;
       const payload = docSnap.data();
-      if (!payload || payload.updatedBy === DEVICE_SESSION_ID || !payload.data) return;
-      const remoteStr = JSON.stringify(payload.data);
-      if (remoteStr === lastSyncedHash[appName]) return;
-      applyAppData(keys, payload.data);
-      lastSyncedHash[appName] = remoteStr;
-      lastSyncTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-      updateSyncUI('ok');
-      if (window.__suiteApp.getCurrentApp() === appName) {
-        window.__suiteApp.openApp(appName, true);
-        showToast('🔄 Data updated from another device');
+      if (!payload || !payload.data) { initialLoad = false; return; }
+
+      const remoteAt = Number(payload.updatedAt) || 0;
+      const remoteStr = stableStringify(payload.data);
+      const localStr = stableStringify(snapshotApp(keys));
+
+      // Ignore echoes from this session, already-applied snapshots, or identical data (even if key order differs)
+      if (payload.updatedBy === DEVICE_SESSION_ID || remoteStr === lastSyncedHash[appName] || remoteStr === localStr) {
+        lastSyncedHash[appName] = localStr;
+        if (remoteAt > lastAppliedRemoteAt[appName]) lastAppliedRemoteAt[appName] = remoteAt;
+        initialLoad = false;
+        return;
+      }
+      if (remoteAt && remoteAt <= lastAppliedRemoteAt[appName]) {
+        initialLoad = false;
+        return;
+      }
+
+      isApplyingRemote = true;
+      try {
+        applyAppData(keys, payload.data);
+        lastSyncedHash[appName] = remoteStr;
+        if (remoteAt) lastAppliedRemoteAt[appName] = remoteAt;
+        lastSyncTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+        updateSyncUI('ok');
+        if (!initialLoad && window.__suiteApp.getCurrentApp() === appName) {
+          window.__suiteApp.openApp(appName, true);
+          showToast('🔄 Data updated from another device');
+        }
+      } finally {
+        setTimeout(() => { isApplyingRemote = false; }, 1000);
+        initialLoad = false;
       }
     }, (err) => {
       console.warn('Listener error:', appName, err);
@@ -3954,6 +3985,9 @@ async function loadSharedAccounts() {
       const u = (uSnap.exists() && uSnap.data()) || {};
       const nm = escHtml(u.displayName || u.email || tuid);
       const cd = u.accountCode ? '<span class="codeBadge">' + escHtml(u.accountCode) + '</span>' : '';
+      const effBadge = resolveEffectiveBadge(u.verifiedBadge, u.email);
+      const pillHtml = effBadge ? '<span class="vBadgePill vb-' + effBadge + '">' + (effBadge === 'admin' ? '👑 Owner Admin • ADMIN ONLY' : '✓ ' + VERIFIED_BADGES[effBadge].label) + '</span>' : '';
+      const avatarHtml = buildAdminBadgeAvatarHtml(u.photo || '', u.displayName || u.email || 'User', effBadge);
       const isMgr = g.mode === 'manage';
       const allowed = [g.hisab ? 'Hisab' : '', g.sales ? 'Sales' : '', g.animal ? 'Animal' : ''].filter(Boolean).join(', ');
       const modeTag = isMgr
@@ -3966,7 +4000,8 @@ async function loadSharedAccounts() {
             (g.animal ? '<button class="manageBtn" type="button" data-tuid="' + escHtml(tuid) + '" data-app="animal" data-label="' + escHtml(u.displayName || u.email || 'Account') + '">Open Animal</button>' : '') +
           '</div>'
         : '';
-      cards.push('<div class="adminUserCard"><div class="adminUserMeta"><div class="adminUserName">' + nm + cd + modeTag + '</div>' +
+      cards.push('<div class="adminUserCard" style="align-items:flex-start;gap:10px">' + avatarHtml +
+        '<div class="adminUserMeta"><div class="adminUserName">' + nm + cd + pillHtml + modeTag + '</div>' +
         '<div class="adminUserSub">Allowed: ' + escHtml(allowed) + '</div>' + mgrBtns + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:6px">' +
         '<button class="adminViewBtn" type="button" data-tuid="' + escHtml(tuid) + '" data-label="' + nm + '">View</button>' +
@@ -4238,9 +4273,9 @@ window.__firebaseReady = true;
 
     localStorage.setItem(OWNER_KEY, user.uid);
     localStorage.setItem(LAST_USER_KEY, JSON.stringify({ uid: user.uid, email: user.email || '', displayName: user.displayName || '' }));
-    lastSyncedHash.hisab = JSON.stringify(snapshotApp(HISAB_KEYS));
-    lastSyncedHash.sales = JSON.stringify(snapshotApp(SALES_KEYS));
-    lastSyncedHash.animal = JSON.stringify(snapshotApp(ANIMAL_KEYS));
+    lastSyncedHash.hisab = stableStringify(snapshotApp(HISAB_KEYS));
+    lastSyncedHash.sales = stableStringify(snapshotApp(SALES_KEYS));
+    lastSyncedHash.animal = stableStringify(snapshotApp(ANIMAL_KEYS));
 
     if (migrated) {
       await pushAppToCloud('hisab', true);
@@ -4255,9 +4290,9 @@ window.__firebaseReady = true;
     console.error('Boot sync error:', err);
     localStorage.setItem(OWNER_KEY, user.uid);
     localStorage.setItem(LAST_USER_KEY, JSON.stringify({ uid: user.uid, email: user.email || '', displayName: user.displayName || '' }));
-    lastSyncedHash.hisab = JSON.stringify(snapshotApp(HISAB_KEYS));
-    lastSyncedHash.sales = JSON.stringify(snapshotApp(SALES_KEYS));
-    lastSyncedHash.animal = JSON.stringify(snapshotApp(ANIMAL_KEYS));
+    lastSyncedHash.hisab = stableStringify(snapshotApp(HISAB_KEYS));
+    lastSyncedHash.sales = stableStringify(snapshotApp(SALES_KEYS));
+    lastSyncedHash.animal = stableStringify(snapshotApp(ANIMAL_KEYS));
     updateSyncUI(navigator.onLine ? 'error' : 'offline', navigator.onLine ? err.message : '');
   }
 
