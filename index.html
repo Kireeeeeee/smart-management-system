@@ -4344,10 +4344,18 @@ window.__firebaseReady = true;
   }
   refreshProfileUI();
 
+  // Open local app INSTANTLY so offline mode & slow networks never show a blank screen
+  let instantApp = 'animal';
+  try { instantApp = localStorage.getItem('mySuiteActiveApp') || 'animal'; } catch (e) {}
+  window.__suiteApp.openApp(instantApp, false);
+
   const hadLocalDataBeforeLogin = isFirstEverLogin && hasAnyLocalData();
   let migrated = false;
 
   try {
+    if (!navigator.onLine) {
+      throw new Error('offline-fast-path');
+    }
     const [hisabSnap, salesSnap, animalSnap, profSnap] = await Promise.all([
       getDoc(doc(db, 'users', user.uid, 'apps', 'hisab')),
       getDoc(doc(db, 'users', user.uid, 'apps', 'sales')),
@@ -4407,7 +4415,7 @@ window.__firebaseReady = true;
       updateSyncUI(navigator.onLine ? 'ok' : 'offline');
     }
   } catch (err) {
-    console.error('Boot sync error:', err);
+    if (!err || err.message !== 'offline-fast-path') console.error('Boot sync error:', err);
     localStorage.setItem(OWNER_KEY, user.uid);
     localStorage.setItem(LAST_USER_KEY, JSON.stringify({ uid: user.uid, email: user.email || '', displayName: user.displayName || '' }));
     lastSyncedHash.hisab = stableStringify(snapshotApp(HISAB_KEYS));
@@ -4418,7 +4426,9 @@ window.__firebaseReady = true;
 
   let lastApp = 'animal';
   try { lastApp = localStorage.getItem('mySuiteActiveApp') || 'animal'; } catch (e) {}
-  window.__suiteApp.openApp(lastApp, true);
+  if (navigator.onLine) {
+    window.__suiteApp.openApp(lastApp, false);
+  }
   startSyncMonitor();
   listenRemoteChanges();
 }
