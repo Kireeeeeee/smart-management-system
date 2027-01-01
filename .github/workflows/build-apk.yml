@@ -34,8 +34,21 @@ jobs:
           [ -f animal.html ] && cp animal.html www/ || true
           [ -f manifest.json ] && cp manifest.json www/ || true
           [ -f version.json ] && cp version.json www/ || true
+          [ -f sw.js ] && cp sw.js www/ || true
           [ -f icon-192.png ] && cp icon-192.png www/ || true
           [ -f icon-512.png ] && cp icon-512.png www/ || true
+
+      - name: Auto-Bump Version Everywhere (Web + SW + APK)
+        run: |
+          VER_CODE=$((100 + ${{ github.run_number }}))
+          VER_NAME=$(printf "1.0.%08d" "$VER_CODE")
+          echo "{\"version\":\"${VER_NAME}\",\"build\":${VER_CODE},\"updated\":\"$(date -u +%Y-%m-%d)\",\"apkUrl\":\"https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk\",\"webUrl\":\"https://kireeeeeee.github.io/smart-management-system/\"}" > www/version.json
+          sed -i "s/version: '1\.0\.[0-9]\+'/version: '${VER_NAME}'/" www/index.html
+          sed -i "s/build: [0-9]\+/build: ${VER_CODE}/" www/index.html
+          [ -f www/sw.js ] && sed -i "s/sms-cache-v[0-9]\+/sms-cache-v${VER_CODE}/" www/sw.js || true
+          echo "VER_CODE=${VER_CODE}" >> $GITHUB_ENV
+          echo "VER_NAME=${VER_NAME}" >> $GITHUB_ENV
+          echo "Auto-synced web -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
 
       - name: Initialize Capacitor & Android project
         run: |
@@ -81,17 +94,8 @@ jobs:
           print("Resized custom Android launcher icons cleanly from", src)
           PYEOF
 
-      - name: Sync APK Version (Never Downgrade)
+      - name: Apply Auto-Bumped Version to Android Gradle
         run: |
-          VER_NAME="1.0.00000013"
-          VER_CODE=$((100 + ${{ github.run_number }}))
-          if [ -f version.json ]; then
-            VER_NAME=$(node -p "require('./version.json').version")
-            J_CODE=$(node -p "require('./version.json').build")
-            if [ "$J_CODE" -gt "$VER_CODE" ]; then
-              VER_CODE="$J_CODE"
-            fi
-          fi
           sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
           echo "Synced APK -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
