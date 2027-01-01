@@ -434,6 +434,45 @@ body.dark-mode .btnCloseX{background:#1e293b;color:#f8fafc}
 body.dark-mode .auditRow{border-top-color:#334155}
 body.dark-mode #drAboutBox a:last-child{background:#334155 !important;color:#f8fafc !important}
 
+
+.chatWrap{display:flex;flex-direction:column;gap:8px}
+.chatPrivacyBanner{
+  font-size:11px;color:#0f766e;background:#f0fdfa;border:1px solid #99f6e4;
+  border-radius:8px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;
+}
+.chatStream{
+  height:285px;overflow-y:auto;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;
+  padding:8px;display:flex;flex-direction:column;gap:8px;
+  -webkit-user-select:none;user-select:none;position:relative;transition:filter .15s;
+}
+.chatStream.privacy-blur{filter:blur(10px);pointer-events:none}
+.chatBubble{background:#fff;border:1px solid #e2e8f0;border-radius:11px;padding:8px 10px;font-size:13px;line-height:1.4}
+.chatBubble.mine{background:#eff6ff;border-color:#bfdbfe}
+.chatBubble.deleted{opacity:.6;font-style:italic;background:#f1f5f9}
+.chatMetaRow{display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap}
+.chatSender{font-weight:700;font-size:12px;color:#0f172a}
+.chatTime{font-size:10.5px;color:#64748b;margin-left:auto}
+.chatReplyQuote{font-size:11px;color:#475569;background:#f1f5f9;border-left:3px solid #1769ff;padding:3px 7px;border-radius:4px;margin-bottom:4px;word-break:break-word}
+.chatText{color:#0f172a;word-break:break-word;white-space:pre-wrap;pointer-events:none}
+.chatActions{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.chatActBtn{border:0;background:#e2e8f0;color:#334155;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;cursor:pointer}
+.chatActBtn.del{background:#fee2e2;color:#b91c1c}
+.chatActBtn.mute{background:#fef3c7;color:#92400e}
+.chatReplyBar{display:none;align-items:center;justify-content:space-between;gap:6px;background:#e0f2fe;border:1px solid #7dd3fc;border-radius:8px;padding:5px 8px;font-size:11.5px;color:#0c4a6e}
+.chatInputRow{display:flex;gap:6px;align-items:center}
+.chatInputRow input{flex:1;padding:10px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:13.5px;outline:none}
+.chatSendBtn{padding:10px 14px;border:0;border-radius:10px;background:#1769ff;color:#fff;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap}
+.chatSendBtn:disabled{opacity:.55;cursor:not-allowed}
+.chatStatusWarn{font-size:11.5px;color:#b91c1c;background:#fee2e2;border-radius:8px;padding:6px 8px;display:none}
+.adminChatCfg{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:7px 9px;margin-bottom:8px;font-size:12px}
+body.dark-mode .chatStream{background:#0f172a;border-color:#334155}
+body.dark-mode .chatBubble{background:#1e293b;border-color:#334155;color:#f1f5f9}
+body.dark-mode .chatBubble.mine{background:#172554;border-color:#1d4ed8}
+body.dark-mode .chatSender, body.dark-mode .chatText{color:#f8fafc}
+body.dark-mode .chatReplyQuote{background:#0f172a;color:#cbd5e1}
+body.dark-mode .adminChatCfg{background:#1e293b;border-color:#334155;color:#f1f5f9}
+body.dark-mode .chatInputRow input{background:#0f172a;border-color:#475569;color:#f8fafc}
+
 </style>
 </head>
 <body>
@@ -547,6 +586,7 @@ body.dark-mode #drAboutBox a:last-child{background:#334155 !important;color:#f8f
       <button id="mTabStatus" class="active" type="button">☁️ Sync</button>
       <button id="mTabProfile" type="button">👤 Profile</button>
       <button id="mTabPass" type="button">🔒 Password</button>
+      <button id="mTabChat" type="button">💬 Chats</button>
     </div>
 
     <!-- Tab 1: Sync Status -->
@@ -639,6 +679,28 @@ body.dark-mode #drAboutBox a:last-child{background:#334155 !important;color:#f8f
       </form>
       <div id="passMsg" class="authMsg"></div>
     </div>
+
+    <!-- Tab 4: Public Chats -->
+    <div id="paneChat" class="tabPane">
+      <div class="chatWrap">
+        <div class="chatPrivacyBanner">
+          <span>🔒 Text-only • Links disabled • Screenshot Protected</span>
+          <span id="chatRetentionBadge" style="font-weight:700">30d</span>
+        </div>
+        <div id="chatWarnBox" class="chatStatusWarn"></div>
+        <div id="chatStream" class="chatStream">
+          <div style="text-align:center;color:#64748b;font-size:12px;margin-top:40px">Loading Public Chats...</div>
+        </div>
+        <div id="chatReplyBar" class="chatReplyBar">
+          <span id="chatReplyPreview" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+          <button type="button" id="chatReplyCancel" style="border:0;background:transparent;color:#0c4a6e;font-weight:700;cursor:pointer">✕</button>
+        </div>
+        <div class="chatInputRow">
+          <input id="chatMsgInput" type="text" maxlength="500" placeholder="Type a message (text only)..." autocomplete="off">
+          <button type="button" id="chatSendBtn" class="chatSendBtn">Send</button>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -728,6 +790,17 @@ body.dark-mode #drAboutBox a:last-child{background:#334155 !important;color:#f8f
       <div class="adminToolbar">
         <span id="adminUserCount" style="font-size:12.5px;color:#475569;font-weight:600">Loading users...</span>
         <button id="btnRefreshAdmin" type="button">🔄 Refresh</button>
+      </div>
+      <div class="adminChatCfg">
+        <span>💬 Chat Retention:</span>
+        <select id="adminChatRetention" class="adminBadgeSelect" style="max-width:120px">
+          <option value="7">7 Days</option>
+          <option value="15">15 Days</option>
+          <option value="30" selected>30 Days</option>
+          <option value="90">90 Days</option>
+          <option value="365">1 Year</option>
+        </select>
+        <button type="button" id="btnSaveChatRetention" style="padding:5px 10px;border:0;border-radius:7px;background:#1769ff;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer">Save</button>
       </div>
       <input id="adminSearchInput" class="adminSearchInput" type="search" placeholder="Search users by name, code, email, or phone...">
       <div id="adminUsersWrap"></div>
@@ -1628,29 +1701,85 @@ function saveImage(doc){
   a.href=cv.toDataURL('image/png');
   document.body.appendChild(a);a.click();a.remove();});
 }
+function openHisabPhotoPreview(canvas, filename, title){
+ const dataUrl = canvas.toDataURL('image/png');
+ let m = document.getElementById('hisabPhotoModal');
+ if(!m){
+  m = document.createElement('div');
+  m.id = 'hisabPhotoModal';
+  m.style.cssText = 'position:fixed;inset:0;z-index:20080;background:rgba(15,23,42,.74);display:flex;align-items:center;justify-content:center;padding:12px';
+  document.body.appendChild(m);
+ }
+ m.style.display = 'flex';
+ m.innerHTML = '<div style="background:#fff;border-radius:14px;width:100%;max-width:680px;max-height:92vh;overflow:auto;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)">'+
+  '<div style="display:flex;align-items:center;justify-content:space-between;background:#f1f5f9;padding:8px 10px;border-radius:10px;margin-bottom:10px">'+
+   '<b style="font-size:14px;color:#0f172a">'+esc(title||'Report Image')+'</b>'+
+   '<button type="button" id="hpCloseBtn" style="border:0;background:#e2e8f0;color:#0f172a;width:32px;height:32px;border-radius:8px;font-size:16px;font-weight:bold;cursor:pointer">✕</button>'+
+  '</div>'+
+  '<img id="hpImgPreview" src="'+dataUrl+'" style="width:100%;border:1px solid #e2e8f0;border-radius:10px;display:block" alt="Report">'+
+  '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+   '<button type="button" id="hpDlBtn" style="flex:1;padding:11px;border:0;border-radius:10px;background:#1769ff;color:#fff;font-weight:bold;cursor:pointer">⬇️ Download PNG</button>'+
+   '<button type="button" id="hpShareBtn" style="flex:1;padding:11px;border:0;border-radius:10px;background:#0a9d58;color:#fff;font-weight:bold;cursor:pointer">📤 Share / Save</button>'+
+  '</div>'+
+  '<p style="text-align:center;font-size:11.5px;color:#64748b;margin:8px 0 0">APK Tip: You can also long-press the image above to save it to your gallery.</p>'+
+ '</div>';
+ document.getElementById('hpCloseBtn').onclick = () => { m.style.display = 'none'; };
+ document.getElementById('hpDlBtn').onclick = () => {
+  try {
+   const a = document.createElement('a');
+   a.href = dataUrl; a.download = filename || 'MyHisab_Report.png';
+   document.body.appendChild(a); a.click(); a.remove();
+  } catch(e){ alert('Long-press the image to save.'); }
+ };
+ document.getElementById('hpShareBtn').onclick = async () => {
+  try {
+   const blob = await (await fetch(dataUrl)).blob();
+   const file = new File([blob], filename || 'MyHisab_Report.png', { type: 'image/png' });
+   if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: title || 'My Hisab Report' });
+   } else {
+    document.getElementById('hpDlBtn').click();
+   }
+  } catch(e){ document.getElementById('hpDlBtn').click(); }
+ };
+}
+
 function pdf(title,sub,body){
- const w=open('','_blank');if(!w)return alert('Please allow pop-ups for PDF');
  const c=themeColor();
- w.document.write('<html><head><meta charset=UTF-8><title>'+esc(title)+'</title><style>'+
- '@page{size:A4;margin:14mm 12mm}body{font-family:Arial;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
- '.head{background:'+c+';color:#fff;padding:16px;border-radius:12px;display:flex;justify-content:space-between}'+
- '.head h1{margin:0}h2,h3{color:'+c+'}'+
- '.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}'+
- '.card,.item{border:1px solid #dbe5f5;background:#f4f8ff;border-radius:10px;padding:12px;margin:6px 0}'+
- '.card b{display:block;font-size:18px;margin-top:5px}'+
- 'table{width:100%;border-collapse:collapse;font-size:12px}'+
- 'th{background:'+c+';color:#fff;padding:8px;text-align:left}'+
- 'td{border-bottom:1px solid #e3e8f0;padding:7px}'+
- 'tr{page-break-inside:avoid}'+
- '@media print{#bar{display:none!important}}</style></head><body>'+
- '<div id=bar style="display:flex;gap:8px;margin-bottom:12px">'+
- '<button onclick="print()" style="flex:1;padding:13px;border:0;border-radius:10px;background:'+c+';color:#fff;font-size:15px;font-weight:bold;cursor:pointer">📄 Save PDF</button>'+
- '<button onclick="print()" style="flex:1;padding:13px;border:0;border-radius:10px;background:#0a9d58;color:#fff;font-size:15px;font-weight:bold;cursor:pointer">🖨️ Print</button></div>'+
- '<div class=head><div><h1>🚗 My Hisab</h1><small>Smart Accounts Management</small></div>'+
- '<div>Printed<br>'+printDateTime()+'</div></div>'+
- '<div id=content><h2>'+esc(title)+'</h2><div>'+esc(sub)+'</div>'+body+'</div></body></html>');
- w.document.close();
- /* Image export moved directly to Report page */
+ let m = document.getElementById('hisabPdfModal');
+ if(!m){
+  m = document.createElement('div');
+  m.id = 'hisabPdfModal';
+  m.style.cssText = 'position:fixed;inset:0;z-index:20070;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:10px';
+  document.body.appendChild(m);
+ }
+ m.style.display = 'flex';
+ m.innerHTML = '<div id="hisabPdfCard" style="background:#fff;color:#222;border-radius:14px;width:100%;max-width:740px;max-height:92vh;overflow:auto;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)">'+
+  '<style>'+
+   '.hp-head{background:'+c+';color:#fff;padding:14px 16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}'+
+   '.hp-head h1{margin:0;font-size:20px}'+
+   '.hp-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}'+
+   '.hp-card,.hp-item,.card,.item{border:1px solid #dbe5f5;background:#f4f8ff;border-radius:10px;padding:10px;margin:5px 0;color:#0f172a}'+
+   '.card b{display:block;font-size:15px;margin-top:4px}'+
+   '#hisabPdfContent table{width:100%;border-collapse:collapse;font-size:12px}'+
+   '#hisabPdfContent th{background:'+c+';color:#fff;padding:7px;text-align:left}'+
+   '#hisabPdfContent td{border-bottom:1px solid #e3e8f0;padding:6px;color:#0f172a}'+
+   '@media print{body>*:not(#hisabPdfModal){display:none!important}#hisabPdfModal{position:static!important;background:#fff!important;padding:0!important}#hisabPdfCard{max-width:none!important;max-height:none!important;box-shadow:none!important;padding:0!important}#hisabPdfBar{display:none!important}}'+
+  '</style>'+
+  '<div id="hisabPdfBar" style="position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f1f5f9;padding:8px 10px;border-radius:10px;margin-bottom:10px">'+
+   '<b style="font-size:14px;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(title)+'</b>'+
+   '<div style="display:flex;gap:6px;flex-shrink:0">'+
+    '<button type="button" id="hpPrintBtn" style="padding:7px 11px;border:0;border-radius:8px;background:'+c+';color:#fff;font-size:12px;font-weight:bold;cursor:pointer">Print / PDF</button>'+
+    '<button type="button" id="hpImgBtn" style="padding:7px 11px;border:0;border-radius:8px;background:#0a9d58;color:#fff;font-size:12px;font-weight:bold;cursor:pointer">Save Image</button>'+
+    '<button type="button" id="hpPdfClose" style="width:32px;height:32px;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;font-size:15px;font-weight:bold;cursor:pointer">✕</button>'+
+   '</div>'+
+  '</div>'+
+  '<div class="hp-head"><div><h1>🚗 My Hisab</h1><small>Smart Accounts Management</small></div><div style="text-align:right;font-size:11.5px">Printed<br>'+printDateTime()+'</div></div>'+
+  '<div id="hisabPdfContent"><h2 style="color:'+c+';margin:12px 0 2px">'+esc(title)+'</h2><div style="font-size:12.5px;color:#475569;margin-bottom:8px">'+esc(sub)+'</div>'+body+'</div>'+
+ '</div>';
+ document.getElementById('hpPdfClose').onclick = () => { m.style.display = 'none'; };
+ document.getElementById('hpPrintBtn').onclick = () => { window.print(); };
+ document.getElementById('hpImgBtn').onclick = () => { saveDirectImage(title, sub, body); };
 }
 function total(l){let t={paid:0,car:0,my:0,haw:0,ret:0};
  l.forEach(x=>{if(x.type=='rent')t.paid+=+x.paid||0;if(x.type=='expense')t.car+=+x.amount||0;
@@ -1679,12 +1808,96 @@ window.ledgerPDF=function(){if(!ledgerHtml)return alert('Show a ledger first');
  pdf('Ledger','Ledger: '+ledgerTitle,ledgerHtml)};
 let t0=new Date().toISOString().slice(0,10);
 function saveDirectImage(title,sub,body){
- const host=document.createElement('div');
- host.style.cssText='position:fixed;left:-99999px;top:0;width:900px;background:#fff;color:#222;padding:16px';
- host.innerHTML='<div id="content"><h2>'+esc(title)+'</h2><div>'+esc(sub)+'</div>'+body+'</div>';
- document.body.appendChild(host);
- try{saveImage(host);}catch(e){alert('Image save error: '+e.message);}
- finally{host.remove();}
+ const cColor = themeColor();
+ const tmp = document.createElement('div');
+ tmp.innerHTML = body;
+ const cards = Array.from(tmp.querySelectorAll('.card')).map(el => {
+  const b = el.querySelector('b');
+  const val = b ? b.textContent.trim() : '';
+  const lbl = el.textContent.replace(val, '').trim();
+  return [lbl, val];
+ });
+ const tables = Array.from(tmp.querySelectorAll('table')).map(tbl => {
+  const prevH = tbl.previousElementSibling && /^H[234]$/.test(tbl.previousElementSibling.tagName) ? tbl.previousElementSibling.textContent.trim() : '';
+  const rows = Array.from(tbl.querySelectorAll('tr')).map(tr =>
+   Array.from(tr.querySelectorAll('th,td')).map(td => td.textContent.trim())
+  ).filter(r => r.length);
+  return { heading: prevH, rows };
+ });
+
+ const W = 900, pad = 28;
+ let estH = 220;
+ const cardRows = Math.ceil(cards.length / 3);
+ estH += cardRows * 92 + 24;
+ tables.forEach(t => { estH += 40 + t.rows.length * 34 + 24; });
+ estH = Math.max(estH, 520) + 50;
+
+ const canvas = document.createElement('canvas');
+ canvas.width = W; canvas.height = estH;
+ const ctx = canvas.getContext('2d');
+ ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, estH);
+
+ ctx.fillStyle = cColor; ctx.fillRect(pad, 24, W - pad*2, 92);
+ ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px Arial'; ctx.textAlign = 'left';
+ ctx.fillText('My Hisab', pad + 22, 66);
+ ctx.font = '14px Arial'; ctx.fillStyle = '#dbeafe';
+ ctx.fillText('Smart Accounts Management', pad + 22, 92);
+ ctx.textAlign = 'right'; ctx.fillStyle = '#ffffff'; ctx.font = '13px Arial';
+ ctx.fillText('Printed', W - pad - 22, 60);
+ ctx.font = 'bold 13px Arial';
+ ctx.fillText(printDateTime().replace(/<[^>]*>/g,' '), W - pad - 22, 82);
+
+ let y = 148;
+ ctx.textAlign = 'left'; ctx.fillStyle = cColor; ctx.font = 'bold 24px Arial';
+ ctx.fillText(String(title || 'Report'), pad, y);
+ y += 24;
+ ctx.fillStyle = '#475569'; ctx.font = '14px Arial';
+ ctx.fillText(String(sub || ''), pad, y);
+ y += 22;
+
+ if (cards.length) {
+  const gap = 12, cw = (W - pad*2 - gap*2) / 3, ch = 78;
+  cards.forEach((cd, i) => {
+   const col = i % 3, row = Math.floor(i / 3);
+   const cx = pad + col * (cw + gap), cy = y + row * (ch + gap);
+   ctx.fillStyle = '#f4f8ff'; ctx.fillRect(cx, cy, cw, ch);
+   ctx.strokeStyle = '#dbe5f5'; ctx.lineWidth = 1.5; ctx.strokeRect(cx, cy, cw, ch);
+   ctx.fillStyle = '#475569'; ctx.font = '13px Arial';
+   ctx.fillText(cd[0].slice(0, 26), cx + 14, cy + 28);
+   ctx.fillStyle = '#0f172a'; ctx.font = 'bold 19px Arial';
+   ctx.fillText(cd[1], cx + 14, cy + 56);
+  });
+  y += cardRows * (ch + gap) + 18;
+ }
+
+ tables.forEach(t => {
+  if (t.heading) {
+   ctx.fillStyle = cColor; ctx.font = 'bold 16px Arial'; ctx.textAlign = 'left';
+   ctx.fillText(t.heading, pad, y + 16);
+   y += 28;
+  }
+  if (!t.rows.length) return;
+  const cols = t.rows[0].length || 1;
+  const colW = (W - pad*2) / cols;
+  t.rows.forEach((r, ri) => {
+   ctx.fillStyle = ri === 0 ? cColor : (ri % 2 === 0 ? '#f8fafc' : '#ffffff');
+   ctx.fillRect(pad, y, W - pad*2, 32);
+   ctx.strokeStyle = '#e3e8f0'; ctx.lineWidth = 1; ctx.strokeRect(pad, y, W - pad*2, 32);
+   ctx.fillStyle = ri === 0 ? '#ffffff' : '#0f172a';
+   ctx.font = (ri === 0 ? 'bold ' : '') + '12.5px Arial';
+   ctx.textAlign = 'left';
+   r.forEach((cell, ci) => {
+    ctx.fillText(String(cell || '').slice(0, 28), pad + ci * colW + 8, y + 20);
+   });
+   y += 32;
+  });
+  y += 18;
+ });
+
+ ctx.fillStyle = '#94a3b8'; ctx.font = '12px Arial'; ctx.textAlign = 'center';
+ ctx.fillText('Smart Management System', W / 2, estH - 18);
+
+ openHisabPhotoPreview(canvas, String(title || 'MyHisab_Report').replace(/[^a-zA-Z0-9_-]/g,'_') + '.png', title + ' Image');
 }
 let box=document.createElement('div');
 box.innerHTML='<div style="display:flex;gap:8px;margin-bottom:6px">'+
@@ -2909,6 +3122,50 @@ function applySalesCustomName(){
 }
 window.addEventListener('message',function(e){if(e&&e.data&&e.data.type==='customNamesUpdated')applySalesCustomName();});
 try{applySalesCustomName();}catch(e){}
+
+(function(){
+  if (window.__salesPdfShimInstalled) return;
+  window.__salesPdfShimInstalled = true;
+  window.__openSalesPdfModal = function(title, htmlStr){
+    var m = document.getElementById('salesPdfModal');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'salesPdfModal';
+      m.style.cssText = 'position:fixed;inset:0;z-index:20070;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:10px';
+      document.body.appendChild(m);
+    }
+    m.style.display = 'flex';
+    m.innerHTML = '<div id="salesPdfCard" style="background:#fff;color:#0f172a;border-radius:14px;width:100%;max-width:740px;max-height:92vh;overflow:auto;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)">' +
+      '<style>@media print{body>*:not(#salesPdfModal){display:none!important}#salesPdfModal{position:static!important;background:#fff!important;padding:0!important}#salesPdfCard{max-width:none!important;max-height:none!important;box-shadow:none!important;padding:0!important}#salesPdfBar{display:none!important}}</style>' +
+      '<div id="salesPdfBar" style="position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f1f5f9;padding:8px 10px;border-radius:10px;margin-bottom:10px">' +
+        '<b style="font-size:14px;color:#0f172a">' + (title || 'Print / PDF Preview') + '</b>' +
+        '<div style="display:flex;gap:6px">' +
+          '<button type="button" id="spPrintBtn" style="padding:7px 12px;border:0;border-radius:8px;background:#1769ff;color:#fff;font-size:12px;font-weight:bold;cursor:pointer">Print / PDF</button>' +
+          '<button type="button" id="spCloseBtn" style="width:32px;height:32px;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;font-size:15px;font-weight:bold;cursor:pointer">✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div>' + htmlStr + '</div>' +
+    '</div>';
+    document.getElementById('spCloseBtn').onclick = function(){ m.style.display = 'none'; };
+    document.getElementById('spPrintBtn').onclick = function(){ window.print(); };
+  };
+  var origOpen = window.open;
+  window.open = function(url, target){
+    if (!url || target === '_blank') {
+      var buf = '';
+      return {
+        document: {
+          write: function(s){ buf += String(s || ''); },
+          close: function(){ window.__openSalesPdfModal('My Sales — Print / PDF', buf); }
+        },
+        print: function(){ window.print(); },
+        close: function(){},
+        focus: function(){}
+      };
+    }
+    return origOpen ? origOpen.apply(this, arguments) : null;
+  };
+})();
 </script>
 </body>
 </html>
@@ -2982,7 +3239,7 @@ import {
   setDoc,
   onSnapshot,
   runTransaction
-} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+, addDoc, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyByIAqxC22hfL8ssRCy54CMrBn-x2UTs_0",
@@ -3774,6 +4031,12 @@ async function loadAdminUsers() {
           '<div class="adminUserSub">' + email + phone + '</div>' +
           '<div class="adminUserSub" style="color:#64748b">Last active: ' + escHtml(updated) + '</div>' +
           badgeCtrl +
+          (isTargetAdmin ? '' :
+            '<div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap">' +
+              '<button type="button" class="adminChatToggleBtn" data-uid="' + escHtml(u.uid) + '" data-blocked="' + (u.chatBlocked ? '1' : '0') + '" style="padding:3px 8px;border:0;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;background:' + (u.chatBlocked ? '#dcfce7;color:#166534' : '#fee2e2;color:#b91c1c') + '">' + (u.chatBlocked ? 'Unmute Chat' : 'Mute Chat') + '</button>' +
+              '<button type="button" class="adminModToggleBtn" data-uid="' + escHtml(u.uid) + '" data-mod="' + (u.isChatMod ? '1' : '0') + '" style="padding:3px 8px;border:0;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;background:' + (u.isChatMod ? '#ede9fe;color:#6d28d9' : '#e2e8f0;color:#334155') + '">' + (u.isChatMod ? '★ Moderator (On)' : 'Make Moderator') + '</button>' +
+            '</div>'
+          ) +
         '</div>' +
         '<div style="display:flex;flex-direction:column;gap:6px">' +
           '<button class="adminViewBtn" type="button" data-uid="' + escHtml(u.uid) + '" data-label="' + escHtml(label) + '">View</button>' +
@@ -3793,6 +4056,12 @@ async function loadAdminUsers() {
     });
     $('adminUsersWrap').querySelectorAll('.adminBadgeSelect').forEach((sel) => {
       sel.onchange = () => setAdminUserBadge(sel.dataset.uid, sel.value);
+    });
+    $('adminUsersWrap').querySelectorAll('.adminChatToggleBtn').forEach((btn) => {
+      btn.onclick = () => window.__toggleUserChatBlock(btn.dataset.uid, btn.dataset.blocked === '1');
+    });
+    $('adminUsersWrap').querySelectorAll('.adminModToggleBtn').forEach((btn) => {
+      btn.onclick = () => window.__toggleUserChatMod(btn.dataset.uid, btn.dataset.mod === '1');
     });
   } catch (err) {
     console.error('Admin users error:', err);
@@ -4733,6 +5002,202 @@ onAuthStateChanged(auth, (user) => {
     $('authFormWrap').style.display = 'block';
   }
 });
+
+// PUBLIC CHATS (Text-Only, Plain Links, Anti-Spam, Roles & Retention)
+let chatUnsub = null;
+let chatReplyTo = null;
+let chatRetentionDays = 30;
+let myChatBlocked = false;
+let myIsChatMod = false;
+const SPAM_KEY = '__publicChatSpamLog';
+const MUTE_KEY = '__publicChatMutedUntil';
+
+function isChatModerator() { return isOwnerAdmin() || myIsChatMod === true; }
+function getLocalMuteRemainingMs() {
+  try {
+    const until = Number(localStorage.getItem(MUTE_KEY) || 0);
+    return until > Date.now() ? (until - Date.now()) : 0;
+  } catch (e) { return 0; }
+}
+function setChatWarn(msg) {
+  const box = $('chatWarnBox');
+  if (!box) return;
+  if (!msg) { box.style.display = 'none'; box.textContent = ''; }
+  else { box.style.display = 'block'; box.textContent = msg; }
+}
+function refreshChatInputState() {
+  const inp = $('chatMsgInput'), btn = $('chatSendBtn');
+  if (!inp || !btn) return;
+  const rem = getLocalMuteRemainingMs();
+  if (myChatBlocked) {
+    inp.disabled = true; btn.disabled = true;
+    setChatWarn('Your chat access has been disabled by an Admin or Moderator.');
+  } else if (rem > 0) {
+    inp.disabled = true; btn.disabled = true;
+    setChatWarn('Auto-muted for spam (same message sent >3 times in 30s). Try again in ' + Math.ceil(rem / 60000) + ' min.');
+  } else {
+    inp.disabled = false; btn.disabled = false;
+    setChatWarn('');
+  }
+}
+async function loadChatConfigAndRole() {
+  if (!activeUser || !navigator.onLine) return;
+  try {
+    const cfgSnap = await getDoc(doc(db, 'publicChatConfig', 'settings'));
+    if (cfgSnap.exists() && cfgSnap.data() && Number(cfgSnap.data().retentionDays)) {
+      chatRetentionDays = Number(cfgSnap.data().retentionDays);
+      if ($('chatRetentionBadge')) $('chatRetentionBadge').textContent = chatRetentionDays + 'd';
+      if ($('adminChatRetention')) $('adminChatRetention').value = String(chatRetentionDays);
+    }
+  } catch (e) {}
+  try {
+    const meSnap = await getDoc(doc(db, 'users', activeUser.uid));
+    if (meSnap.exists() && meSnap.data()) {
+      myChatBlocked = !!meSnap.data().chatBlocked;
+      myIsChatMod = !!meSnap.data().isChatMod;
+    }
+  } catch (e) {}
+  refreshChatInputState();
+}
+function bindPublicChatTab() {
+  const tabChat = $('mTabChat');
+  if (!tabChat || tabChat.dataset.bound) return;
+  tabChat.dataset.bound = '1';
+  tabChat.addEventListener('click', () => {
+    ['mTabStatus','mTabProfile','mTabPass','mTabChat'].forEach((id) => $(id) && $(id).classList.remove('active'));
+    ['paneStatus','paneProfile','panePass','paneChat'].forEach((id) => $(id) && $(id).classList.remove('active'));
+    tabChat.classList.add('active');
+    $('paneChat').classList.add('active');
+    startPublicChatListener();
+  });
+  ['mTabStatus','mTabProfile','mTabPass'].forEach((id) => {
+    const el = $(id);
+    if (el) el.addEventListener('click', () => {
+      tabChat.classList.remove('active');
+      $('paneChat') && $('paneChat').classList.remove('active');
+    });
+  });
+  if ($('chatReplyCancel')) $('chatReplyCancel').onclick = () => { chatReplyTo = null; $('chatReplyBar').style.display = 'none'; };
+  if ($('chatSendBtn')) $('chatSendBtn').onclick = sendPublicChatMessage;
+  if ($('chatMsgInput')) $('chatMsgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendPublicChatMessage(); } });
+  document.addEventListener('visibilitychange', () => { const s = $('chatStream'); if (s) s.classList.toggle('privacy-blur', document.hidden); });
+  window.addEventListener('blur', () => { const s = $('chatStream'); if (s) s.classList.add('privacy-blur'); });
+  window.addEventListener('focus', () => { const s = $('chatStream'); if (s) s.classList.remove('privacy-blur'); });
+}
+function startPublicChatListener() {
+  if (!activeUser) return;
+  loadChatConfigAndRole();
+  if (chatUnsub) return;
+  const q = query(collection(db, 'publicChatMessages'), orderBy('createdAt', 'desc'), limit(80));
+  chatUnsub = onSnapshot(q, (snap) => {
+    const stream = $('chatStream');
+    if (!stream) return;
+    const cutoff = Date.now() - (chatRetentionDays * 86400000);
+    const msgs = [];
+    snap.forEach((d) => {
+      const data = d.data() || {};
+      if ((data.createdAt || 0) >= cutoff) msgs.push(Object.assign({ id: d.id }, data));
+    });
+    msgs.reverse();
+    if (!msgs.length) {
+      stream.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;margin-top:40px">No messages yet. Start the conversation!</div>';
+      return;
+    }
+    const showCodes = isOwnerAdmin(), canMod = isChatModerator();
+    stream.innerHTML = msgs.map((m) => {
+      const isMine = activeUser && m.uid === activeUser.uid;
+      const isTargetAdmin = m.role === 'admin', isTargetMod = m.role === 'mod';
+      const roleTag = isTargetAdmin ? '<span class="vBadgePill vb-admin" style="margin-left:0">👑 Admin</span>' : (isTargetMod ? '<span class="vBadgePill vb-platinum" style="margin-left:0">★ Mod</span>' : '');
+      const codeTag = (showCodes && m.accountCode) ? '<span class="codeBadge" style="margin-left:0">' + escHtml(m.accountCode) + '</span>' : '';
+      const tm = m.createdAt ? new Date(m.createdAt).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
+      const av = buildAdminBadgeAvatarHtml(m.photo || '', m.name || 'U', resolveEffectiveBadge(m.verifiedBadge || '', isTargetAdmin ? ADMIN_EMAIL : ''));
+      const replyHtml = (m.replyTo && m.replyTo.text) ? '<div class="chatReplyQuote"><b>' + escHtml(m.replyTo.name || 'User') + ':</b> ' + escHtml(m.replyTo.text) + '</div>' : '';
+      const bodyText = m.deleted ? 'Message removed' : escHtml(m.text || '');
+      const canDel = !m.deleted && (isMine || (canMod && !isTargetAdmin));
+      const canMute = canMod && !isMine && !isTargetAdmin && !(myIsChatMod && !isOwnerAdmin() && isTargetMod);
+      return '<div class="chatBubble' + (isMine ? ' mine' : '') + (m.deleted ? ' deleted' : '') + '">' +
+        '<div class="chatMetaRow">' + av + '<span class="chatSender">' + escHtml(m.name || 'User') + '</span>' + roleTag + codeTag + '<span class="chatTime">' + escHtml(tm) + '</span></div>' +
+        replyHtml + '<div class="chatText">' + bodyText + '</div>' +
+        (m.deleted ? '' : '<div class="chatActions">' +
+          '<button type="button" class="chatActBtn cReply" data-mid="' + escHtml(m.id) + '" data-name="' + escHtml(m.name || 'User') + '" data-text="' + escHtml((m.text || '').slice(0, 80)) + '">↩ Reply</button>' +
+          '<button type="button" class="chatActBtn cCopy" data-text="' + escHtml(m.text || '') + '">📋 Copy</button>' +
+          (canDel ? '<button type="button" class="chatActBtn del cDel" data-mid="' + escHtml(m.id) + '">Delete</button>' : '') +
+          (canMute ? '<button type="button" class="chatActBtn mute cMute" data-uid="' + escHtml(m.uid) + '">Mute</button>' : '') +
+        '</div>') + '</div>';
+    }).join('');
+    stream.scrollTop = stream.scrollHeight;
+    stream.querySelectorAll('.cReply').forEach((b) => { b.onclick = () => { chatReplyTo = { id: b.dataset.mid, name: b.dataset.name, text: b.dataset.text }; $('chatReplyPreview').textContent = 'Replying to ' + b.dataset.name + ': ' + b.dataset.text; $('chatReplyBar').style.display = 'flex'; $('chatMsgInput').focus(); }; });
+    stream.querySelectorAll('.cCopy').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.text || ''); showToast('📋 Message copied'); } catch (e) { showToast('Copy failed'); } }; });
+    stream.querySelectorAll('.cDel').forEach((b) => { b.onclick = async () => { if (!confirm('Delete this message?')) return; try { await setDoc(doc(db, 'publicChatMessages', b.dataset.mid), { deleted: true, text: '' }, { merge: true }); } catch (e) { showToast('⚠️ Unable to delete'); } }; });
+    stream.querySelectorAll('.cMute').forEach((b) => { b.onclick = async () => { if (!confirm('Mute this user in Public Chats?')) return; try { await setDoc(doc(db, 'users', b.dataset.uid), { chatBlocked: true, updatedAt: Date.now() }, { merge: true }); showToast('🔇 User muted in chat'); } catch (e) { showToast('⚠️ Unable to mute'); } }; });
+  }, () => {
+    const stream = $('chatStream');
+    if (stream) stream.innerHTML = '<div style="text-align:center;color:#b91c1c;font-size:12px;margin-top:30px">Unable to load Public Chats.<br><small>Publish the updated Firestore Rules.</small></div>';
+  });
+}
+async function sendPublicChatMessage() {
+  if (!activeUser) return;
+  if (!navigator.onLine) return showToast('Internet required for Public Chats');
+  refreshChatInputState();
+  if (myChatBlocked || getLocalMuteRemainingMs() > 0) return;
+  const inp = $('chatMsgInput');
+  const txt = (inp.value || '').trim();
+  if (!txt) return;
+  const now = Date.now();
+  let log = [];
+  try { log = JSON.parse(localStorage.getItem(SPAM_KEY) || '[]'); } catch (e) {}
+  const norm = txt.toLowerCase();
+  log = log.filter((item) => (now - item.t) <= 30000);
+  const sameCount = log.filter((item) => item.m === norm).length;
+  log.push({ m: norm, t: now });
+  localStorage.setItem(SPAM_KEY, JSON.stringify(log));
+  if (sameCount >= 3) {
+    localStorage.setItem(MUTE_KEY, String(now + 20 * 60 * 1000));
+    inp.value = ''; refreshChatInputState();
+    showToast('⛔ Auto-muted for 20 minutes due to repeated spam');
+    return;
+  }
+  inp.value = '';
+  const role = isOwnerAdmin() ? 'admin' : (myIsChatMod ? 'mod' : 'user');
+  try {
+    await addDoc(collection(db, 'publicChatMessages'), {
+      uid: activeUser.uid,
+      name: (userProfile && userProfile.displayName) || activeUser.displayName || (activeUser.email ? activeUser.email.split('@')[0] : 'User'),
+      photo: (userProfile && userProfile.photo) || '',
+      verifiedBadge: resolveEffectiveBadge(userProfile && userProfile.verifiedBadge, activeUser.email),
+      role: role,
+      accountCode: (userProfile && userProfile.accountCode) || '',
+      text: txt.slice(0, 500),
+      replyTo: chatReplyTo ? { id: chatReplyTo.id, name: chatReplyTo.name, text: chatReplyTo.text } : null,
+      createdAt: now,
+      deleted: false
+    });
+    chatReplyTo = null;
+    if ($('chatReplyBar')) $('chatReplyBar').style.display = 'none';
+  } catch (err) {
+    showToast('⚠️ Failed to send: ' + (err.message || err.code || 'Error'), 3500);
+  }
+}
+window.__toggleUserChatBlock = async (uid, currentlyBlocked) => {
+  if (!isOwnerAdmin() || !uid) return;
+  try { await setDoc(doc(db, 'users', uid), { chatBlocked: !currentlyBlocked, updatedAt: Date.now() }, { merge: true }); showToast(!currentlyBlocked ? '🔇 User chat disabled' : '🔊 User chat enabled'); loadAdminUsers(); }
+  catch (err) { showToast('⚠️ Update failed: ' + (err.message || err.code || 'Error'), 3500); }
+};
+window.__toggleUserChatMod = async (uid, currentlyMod) => {
+  if (!isOwnerAdmin() || !uid) return;
+  try { await setDoc(doc(db, 'users', uid), { isChatMod: !currentlyMod, updatedAt: Date.now() }, { merge: true }); showToast(!currentlyMod ? '★ User promoted to Moderator' : 'Moderator access removed'); loadAdminUsers(); }
+  catch (err) { showToast('⚠️ Update failed: ' + (err.message || err.code || 'Error'), 3500); }
+};
+if ($('btnSaveChatRetention')) {
+  $('btnSaveChatRetention').onclick = async () => {
+    if (!isOwnerAdmin()) return;
+    const days = Number($('adminChatRetention').value) || 30;
+    try { await setDoc(doc(db, 'publicChatConfig', 'settings'), { retentionDays: days, updatedAt: Date.now() }, { merge: true }); chatRetentionDays = days; if ($('chatRetentionBadge')) $('chatRetentionBadge').textContent = days + 'd'; showToast('✅ Retention set to ' + days + ' days'); }
+    catch (err) { showToast('⚠️ Failed: ' + (err.message || err.code || 'Error'), 3500); }
+  };
+}
+bindPublicChatTab();
+
 </script>
 
 <script>
