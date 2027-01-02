@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "924161635999",
+    "project_id": "smart-management-system-30369",
+    "storage_bucket": "smart-management-system-30369.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:924161635999:android:8b546825b74e11e8f694aa",
+        "android_client_info": {
+          "package_name": "smart.management"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKlRdubARkxvguuia08VaLuJbQGftBFCA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
