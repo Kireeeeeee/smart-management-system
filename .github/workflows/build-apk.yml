@@ -32,12 +32,12 @@ jobs:
 
       - name: Auto-Bump Version & Prepare Web Assets
         run: |
-          VER_CODE=$((100 + ${{ github.run_number }}))
-          VER_NAME="1.0.$(printf '%08d' $VER_CODE)"
-          echo "VER_CODE=$VER_CODE" >> $GITHUB_ENV
-          echo "VER_NAME=$VER_NAME" >> $GITHUB_ENV
+          export VER_CODE=$((100 + ${{ github.run_number }}))
+          export VER_NAME="1.0.$(printf '%08d' $VER_CODE)"
+          echo "VER_CODE=$VER_CODE" >> "$GITHUB_ENV"
+          echo "VER_NAME=$VER_NAME" >> "$GITHUB_ENV"
 
-          python3 - << EOF
+          python3 - << 'EOF'
           import json, os, re
 
           ver_code = int(os.environ['VER_CODE'])
@@ -92,7 +92,7 @@ jobs:
         run: |
           python3 - << 'EOF'
           from PIL import Image
-          import os, glob
+          import os
 
           src = 'icon-512.png' if os.path.exists('icon-512.png') else ('smart-management-logo.png' if os.path.exists('smart-management-logo.png') else None)
           if src:
