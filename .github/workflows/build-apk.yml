@@ -557,3 +557,13 @@ jobs:
             ${{ env.APK_FILE }}
             Smart-Management.apk
           make_latest: true
+
+      - name: Commit Updated Version to main (Offline-Safe)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json index.html sw.js
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: bump version to v${{ env.VER_NAME }} [skip ci]"
+            git push origin HEAD:main
+          fi
