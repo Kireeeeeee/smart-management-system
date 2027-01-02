@@ -68,7 +68,9 @@ jobs:
 
           rm -rf www && mkdir -p www
           for f in index.html animal.html manifest.json version.json sw.js icon-192.png icon-512.png smart-management-logo.png smart-management-system-logo.svg; do
-            [ -f "$f" ] && cp "$f" www/
+            if [ -f "$f" ]; then
+              cp "$f" www/
+            fi
           done
 
       - name: Initialize Capacitor Android Project
