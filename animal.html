@@ -1832,6 +1832,17 @@ function showPhotoPreviewModal(canvas, filename, title) {
 
   // Also trigger download immediately when supported
   const doDownload = () => {
+    // 1. Inside Android APK, save directly to Gallery via native AndroidBridge
+    try {
+      const br = window.AndroidBridge || (window.parent && window.parent.AndroidBridge);
+      if (br && typeof br.saveBase64Image === "function") {
+        br.saveBase64Image(dataUrl, filename);
+        if ($("ppStatus")) $("ppStatus").textContent = "✅ Saving to Gallery: Pictures/Management System/" + filename;
+        return;
+      }
+    } catch (e) {
+      if ($("ppStatus")) $("ppStatus").textContent = "⚠️ Native save error: " + e.message;
+    }
     canvas.toBlob((blob) => {
       if (!blob) {
         const lk = document.createElement("a");
