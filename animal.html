@@ -2303,30 +2303,86 @@ function exportSectionCsv(containerId, filePrefix) {
 
 
 <script>
-// Native Android APK Bridge for Print/PDF & Gallery PNG Save (falls back to browser cleanly)
+// Native Android APK Bridge for Clean Print/PDF & Universal Gallery PNG Save
 (function() {
-  var origPrint = window.print;
-  window.print = function() {
-    if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
-      try { window.AndroidBridge.printPage(); return; } catch (e) {}
+  function getBridge() {
+    if (window.AndroidBridge) return window.AndroidBridge;
+    try { if (window.parent && window.parent.AndroidBridge) return window.parent.AndroidBridge; } catch (e) {}
+    return null;
+  }
+
+  function saveDataUrlNative(dataUrl, filename) {
+    var br = getBridge();
+    if (!br || typeof br.saveBase64Image !== 'function' || !dataUrl || dataUrl.indexOf('data:image/') !== 0) return false;
+    try {
+      br.saveBase64Image(dataUrl, filename || ('Management_' + Date.now() + '.png'));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  // Intercept <a download> clicks for data:image/ and blob: URLs inside APK
+  var origAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    var href = this.getAttribute('href') || this.href || '';
+    var dl = this.getAttribute('download') || '';
+    var br = getBridge();
+    if (br && typeof br.saveBase64Image === 'function' && dl) {
+      if (href.indexOf('data:image/') === 0) {
+        saveDataUrlNative(href, dl);
+        return;
+      }
+      if (href.indexOf('blob:') === 0 && /\.(png|jpe?g|webp)$/i.test(dl)) {
+        var selfDl = dl;
+        fetch(href).then(function(r){return r.blob();}).then(function(bl){
+          var fr = new FileReader();
+          fr.onload = function(){ saveDataUrlNative(fr.result, selfDl); };
+          fr.readAsDataURL(bl);
+        }).catch(function(){});
+        return;
+      }
     }
-    if (origPrint) origPrint.call(window);
+    return origAnchorClick.apply(this, arguments);
   };
+
+  // Direct handler for Photo Preview Modal button (#ppBtnDl) & Download PNG
   document.addEventListener('click', function(e) {
     var btn = e.target && e.target.closest('button, a');
     if (!btn) return;
-    if (btn.id === 'pmDlBtn' || (btn.textContent && btn.textContent.indexOf('Download PNG') !== -1)) {
-      var img = document.getElementById('pmImgPreview');
-      if (img && img.src && img.src.indexOf('data:image/') === 0 && window.AndroidBridge && window.AndroidBridge.saveBase64Image) {
-        try {
-          window.AndroidBridge.saveBase64Image(img.src, 'Management_' + Date.now() + '.png');
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        } catch (err) {}
+    if (btn.id === 'ppBtnDl' || btn.id === 'pmDlBtn' || (btn.textContent && btn.textContent.indexOf('Download PNG') !== -1)) {
+      var modal = btn.closest('div[style*="position"], .modal, #photoPreviewModal') || document;
+      var img = modal.querySelector('img[src^="data:image/"]') || document.querySelector('img[src^="data:image/"]');
+      if (img && img.src && saveDataUrlNative(img.src, 'Management_' + Date.now() + '.png')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
       }
     }
   }, true);
-  // Gentle copyright-free success sound via parent frame
+
+  // Clean HTML PDF printing inside APK (avoids printing dark outer app shell)
+  var origPrint = window.print;
+  window.print = function() {
+    var br = getBridge();
+    if (br && typeof br.printHtml === 'function') {
+      try {
+        var styles = '';
+        document.querySelectorAll('style').forEach(function(s){ styles += s.outerHTML; });
+        var target = document.querySelector('#printArea, .print-area, #pdfPreviewFrame');
+        if (target && target.tagName === 'IFRAME' && target.contentDocument) {
+          br.printHtml('<!doctype html><html><head><meta charset="utf-8"></head><body>' + target.contentDocument.documentElement.innerHTML + '</body></html>', 'Management_PDF_' + Date.now());
+          return;
+        }
+        var html = '<!doctype html><html><head><meta charset="utf-8">' + styles +
+          '<style>body{background:#fff!important;color:#000!important;margin:0;padding:10px} .no-print,button{display:none!important}</style>' +
+          '</head><body>' + (target ? target.outerHTML : document.body.innerHTML) + '</body></html>';
+        br.printHtml(html, 'Management_PDF_' + Date.now());
+        return;
+      } catch (e) {}
+    } else if (br && typeof br.printPage === 'function') {
+      try { br.printPage(); return; } catch (e) {}
+    }
+    if (origPrint) origPrint.call(window);
+  };
+
   window.__playSuccessSound = function() {
     try { if (window.parent && window.parent.__playSfx) window.parent.__playSfx('success'); } catch (e) {}
   };
