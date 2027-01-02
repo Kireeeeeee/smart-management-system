@@ -81,7 +81,7 @@ jobs:
             "appName": "Management System",
             "webDir": "www",
             "android": {
-              "allowMixedContent": true
+              "allowMixedContent": false
             }
           }
           EOF
@@ -112,7 +112,6 @@ jobs:
                       resized.save(os.path.join(d, name), 'PNG')
           EOF
 
-          # Inject required Android permissions into AndroidManifest.xml
           python3 - << 'EOF'
           manifest_path = 'android/app/src/main/AndroidManifest.xml'
           with open(manifest_path, 'r', encoding='utf-8') as f:
@@ -139,7 +138,6 @@ jobs:
               f.write(xml)
           EOF
 
-          # Write MainActivity.java with native AndroidBridge (Print/PDF, Gallery Save, Heads-up Notifications, Call Audio)
           mkdir -p android/app/src/main/java/smart/management
           cat > android/app/src/main/java/smart/management/MainActivity.java << 'JAVA'
           package smart.management;
@@ -152,6 +150,7 @@ jobs:
           import android.content.ContentValues;
           import android.content.Context;
           import android.content.Intent;
+          import android.content.SharedPreferences;
           import android.content.pm.PackageManager;
           import android.media.AudioManager;
           import android.net.Uri;
@@ -163,6 +162,7 @@ jobs:
           import android.print.PrintManager;
           import android.provider.MediaStore;
           import android.util.Base64;
+          import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
           import android.webkit.PermissionRequest;
           import android.webkit.WebChromeClient;
@@ -182,12 +182,18 @@ jobs:
           public class MainActivity extends BridgeActivity {
               private static final String CH_ALERTS = "sms_alerts_high";
               private static final String CH_CALL = "sms_ongoing_call";
+              private static final String PREFS_NAME = "sms_security_prefs";
+              private static final String KEY_BLOCK_SCREENSHOT = "block_screenshots";
               private static final int CALL_NOTIF_ID = 9001;
               private static final int REQ_PERMS = 1001;
 
               @Override
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+
+                  SharedPreferences prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                  applyScreenshotFlag(prefs.getBoolean(KEY_BLOCK_SCREENSHOT, false));
+
                   createNotificationChannels();
                   requestRuntimePermissions();
 
@@ -197,9 +203,39 @@ jobs:
                       webView.setWebChromeClient(new WebChromeClient() {
                           @Override
                           public void onPermissionRequest(final PermissionRequest request) {
-                              runOnUiThread(() -> request.grant(request.getResources()));
+                              runOnUiThread(() -> {
+                                  Uri origin = request.getOrigin();
+                                  String host = origin != null ? origin.getHost() : "";
+                                  boolean trusted = origin != null && (
+                                      "localhost".equalsIgnoreCase(host) ||
+                                      "file".equalsIgnoreCase(origin.getScheme())
+                                  );
+                                  if (!trusted) {
+                                      request.deny();
+                                      return;
+                                  }
+                                  List<String> allow = new ArrayList<>();
+                                  for (String r : request.getResources()) {
+                                      if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                                          allow.add(r);
+                                      }
+                                  }
+                                  if (!allow.isEmpty()) {
+                                      request.grant(allow.toArray(new String[0]));
+                                  } else {
+                                      request.deny();
+                                  }
+                              });
                           }
                       });
+                  }
+              }
+
+              private void applyScreenshotFlag(boolean blocked) {
+                  if (blocked) {
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                  } else {
+                      getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
                   }
               }
 
@@ -258,6 +294,13 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public void setScreenshotBlocked(boolean blocked) {
+                      SharedPreferences prefs = ctx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+                      prefs.edit().putBoolean(KEY_BLOCK_SCREENSHOT, blocked).apply();
+                      runOnUiThread(() -> applyScreenshotFlag(blocked));
+                  }
+
+                  @JavascriptInterface
                   public void printPage() {
                       runOnUiThread(() -> {
                           try {
@@ -276,9 +319,13 @@ jobs:
                       try {
                           String base64 = dataUrl.contains(",") ? dataUrl.split(",", 2)[1] : dataUrl;
                           byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
-                          String safeName = (fileName == null || fileName.isEmpty())
+                          String rawName = (fileName == null || fileName.isEmpty())
                               ? "Management_" + System.currentTimeMillis() + ".png"
                               : fileName;
+                          String safeName = rawName.replaceAll("[^a-zA-Z0-9._-]", "_");
+                          if (!safeName.toLowerCase().endsWith(".png")) {
+                              safeName += ".png";
+                          }
 
                           ContentValues values = new ContentValues();
                           values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
