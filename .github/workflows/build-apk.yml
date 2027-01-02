@@ -2,7 +2,7 @@ name: Build Signed Android APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ main ]
   workflow_dispatch:
 
 permissions:
@@ -13,148 +13,424 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 22
 
-      - name: Setup Java 21
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
-          java-version: '21'
+          distribution: temurin
+          java-version: 21
 
-      - name: Prepare web assets
-        run: |
-          mkdir -p www
-          cp index.html www/
-          [ -f animal.html ] && cp animal.html www/ || true
-          [ -f manifest.json ] && cp manifest.json www/ || true
-          [ -f version.json ] && cp version.json www/ || true
-          [ -f sw.js ] && cp sw.js www/ || true
-          [ -f icon-192.png ] && cp icon-192.png www/ || true
-          [ -f icon-512.png ] && cp icon-512.png www/ || true
+      - name: Install Pillow for Icon Resizing
+        run: python3 -m pip install --break-system-packages pillow -q
 
-      - name: Auto-Bump Version Everywhere (Web + SW + APK)
+      - name: Auto-Bump Version & Prepare Web Assets
         run: |
           VER_CODE=$((100 + ${{ github.run_number }}))
-          VER_NAME=$(printf "1.0.%08d" "$VER_CODE")
-          echo "{\"version\":\"${VER_NAME}\",\"build\":${VER_CODE},\"updated\":\"$(date -u +%Y-%m-%d)\",\"apkUrl\":\"https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk\",\"webUrl\":\"https://kireeeeeee.github.io/smart-management-system/\"}" > www/version.json
-          sed -i "s/version: '1\.0\.[0-9]\+'/version: '${VER_NAME}'/" www/index.html
-          sed -i "s/build: [0-9]\+/build: ${VER_CODE}/" www/index.html
-          [ -f www/sw.js ] && sed -i "s/sms-cache-v[0-9]\+/sms-cache-v${VER_CODE}/" www/sw.js || true
-          echo "VER_CODE=${VER_CODE}" >> $GITHUB_ENV
-          echo "VER_NAME=${VER_NAME}" >> $GITHUB_ENV
-          echo "Auto-synced web -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
+          VER_NAME="1.0.$(printf '%08d' $VER_CODE)"
+          echo "VER_CODE=$VER_CODE" >> $GITHUB_ENV
+          echo "VER_NAME=$VER_NAME" >> $GITHUB_ENV
 
-      - name: Initialize Capacitor & Android project
+          python3 - << EOF
+          import json, os, re
+
+          ver_code = int(os.environ['VER_CODE'])
+          ver_name = os.environ['VER_NAME']
+
+          if os.path.exists('version.json'):
+              with open('version.json', 'r', encoding='utf-8') as f:
+                  v = json.load(f)
+          else:
+              v = {
+                  "apkUrl": "https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk",
+                  "webUrl": "https://kireeeeeee.github.io/smart-management-system/"
+              }
+          v['version'] = ver_name
+          v['build'] = ver_code
+          with open('version.json', 'w', encoding='utf-8') as f:
+              json.dump(v, f, indent=2)
+
+          for path in ['index.html', 'sw.js']:
+              if os.path.exists(path):
+                  with open(path, 'r', encoding='utf-8') as f:
+                      txt = f.read()
+                  txt = re.sub(r"sms-cache-v\d+", f"sms-cache-v{ver_code}", txt)
+                  txt = re.sub(r"1\.0\.\d{8}", ver_name, txt)
+                  with open(path, 'w', encoding='utf-8') as f:
+                      f.write(txt)
+          EOF
+
+          rm -rf www && mkdir -p www
+          for f in index.html animal.html manifest.json version.json sw.js icon-192.png icon-512.png smart-management-logo.png smart-management-system-logo.svg; do
+            [ -f "$f" ] && cp "$f" www/
+          done
+
+      - name: Initialize Capacitor Android Project
         run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Management System" "smart.management" --web-dir=www
+          npm init -y > /dev/null 2>&1
+          npm install @capacitor/core @capacitor/cli @capacitor/android --no-audit --no-fund
+          cat > capacitor.config.json << EOF
+          {
+            "appId": "smart.management",
+            "appName": "Management System",
+            "webDir": "www",
+            "android": {
+              "allowMixedContent": true
+            }
+          }
+          EOF
           npx cap add android
           npx cap sync android
 
-      - name: Set Custom Android App Icon
+      - name: Resize Launcher Icons & Configure AndroidManifest + MainActivity Bridge
         run: |
-          python3 -m pip install --break-system-packages pillow -q
-          python3 - << 'PYEOF'
-          import os, shutil
+          python3 - << 'EOF'
           from PIL import Image
+          import os, glob
 
-          src = "icon-512.png" if os.path.exists("icon-512.png") else ("icon-192.png" if os.path.exists("icon-192.png") else None)
-          if not src:
-              print("No custom icon found, keeping default.")
-              raise SystemExit(0)
+          src = 'icon-512.png' if os.path.exists('icon-512.png') else ('smart-management-logo.png' if os.path.exists('smart-management-logo.png') else None)
+          if src:
+              img = Image.open(src).convert('RGBA')
+              sizes = {
+                  'mipmap-mdpi': 48,
+                  'mipmap-hdpi': 72,
+                  'mipmap-xhdpi': 96,
+                  'mipmap-xxhdpi': 144,
+                  'mipmap-xxxhdpi': 192,
+              }
+              for folder, px in sizes.items():
+                  d = os.path.join('android/app/src/main/res', folder)
+                  os.makedirs(d, exist_ok=True)
+                  resized = img.resize((px, px), Image.LANCZOS)
+                  for name in ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']:
+                      resized.save(os.path.join(d, name), 'PNG')
+          EOF
 
-          img = Image.open(src).convert("RGBA")
-          res_dir = "android/app/src/main/res"
+          # Inject required Android permissions into AndroidManifest.xml
+          python3 - << 'EOF'
+          manifest_path = 'android/app/src/main/AndroidManifest.xml'
+          with open(manifest_path, 'r', encoding='utf-8') as f:
+              xml = f.read()
 
-          anydpi = os.path.join(res_dir, "mipmap-anydpi-v26")
-          if os.path.isdir(anydpi):
-              shutil.rmtree(anydpi)
+          perms = [
+              '<uses-permission android:name="android.permission.INTERNET" />',
+              '<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+              '<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+              '<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />',
+              '<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+              '<uses-permission android:name="android.permission.RECORD_AUDIO" />',
+              '<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />',
+              '<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />',
+              '<uses-permission android:name="android.permission.WAKE_LOCK" />',
+          ]
+          missing = [p for p in perms if p.split('"')[1] not in xml]
+          if missing:
+              insert = '\n    ' + '\n    '.join(missing) + '\n'
+              xml = xml.replace('<application', insert + '    <application', 1)
 
-          sizes = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          for folder, px in sizes.items():
-              d = os.path.join(res_dir, folder)
-              os.makedirs(d, exist_ok=True)
-              resized = img.resize((px, px), Image.LANCZOS)
-              resized.save(os.path.join(d, "ic_launcher.png"), "PNG", optimize=True)
-              resized.save(os.path.join(d, "ic_launcher_round.png"), "PNG", optimize=True)
-              resized.save(os.path.join(d, "ic_launcher_foreground.png"), "PNG", optimize=True)
-          print("Resized custom Android launcher icons cleanly from", src)
-          PYEOF
+          with open(manifest_path, 'w', encoding='utf-8') as f:
+              f.write(xml)
+          EOF
 
-      - name: Apply Auto-Bumped Version to Android Gradle
-        run: |
-          sed -i "s/versionCode [0-9]\+/versionCode ${VER_CODE}/" android/app/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"${VER_NAME}\"/" android/app/build.gradle
-          echo "Synced APK -> versionName=${VER_NAME}, versionCode=${VER_CODE}"
+          # Write MainActivity.java with native AndroidBridge (Print/PDF, Gallery Save, Heads-up Notifications, Call Audio)
+          mkdir -p android/app/src/main/java/smart/management
+          cat > android/app/src/main/java/smart/management/MainActivity.java << 'JAVA'
+          package smart.management;
 
-      - name: Decode permanent signing keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release-key.jks
+          import android.Manifest;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.ContentValues;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.media.AudioManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Environment;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebView;
+          import android.widget.Toast;
 
-      - name: Configure Gradle release signing
-        run: |
-          python3 - << 'PYEOF'
-          p = "android/app/build.gradle"
-          with open(p, "r", encoding="utf-8") as f:
-              g = f.read()
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.content.ContextCompat;
 
-          signing_block = """    signingConfigs {
-              release {
-                  storeFile file("release-key.jks")
-                  storePassword System.getenv("KEYSTORE_PASSWORD")
-                  keyAlias System.getenv("KEY_ALIAS")
-                  keyPassword System.getenv("KEY_PASSWORD")
+          import com.getcapacitor.BridgeActivity;
+
+          import java.io.OutputStream;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends BridgeActivity {
+              private static final String CH_ALERTS = "sms_alerts_high";
+              private static final String CH_CALL = "sms_ongoing_call";
+              private static final int CALL_NOTIF_ID = 9001;
+              private static final int REQ_PERMS = 1001;
+
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  createNotificationChannels();
+                  requestRuntimePermissions();
+
+                  if (this.bridge != null && this.bridge.getWebView() != null) {
+                      WebView webView = this.bridge.getWebView();
+                      webView.addJavascriptInterface(new AndroidBridge(this, webView), "AndroidBridge");
+                      webView.setWebChromeClient(new WebChromeClient() {
+                          @Override
+                          public void onPermissionRequest(final PermissionRequest request) {
+                              runOnUiThread(() -> request.grant(request.getResources()));
+                          }
+                      });
+                  }
+              }
+
+              private void createNotificationChannels() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+
+                      NotificationChannel alerts = new NotificationChannel(
+                          CH_ALERTS,
+                          "Messages & Announcements",
+                          NotificationManager.IMPORTANCE_HIGH
+                      );
+                      alerts.enableVibration(true);
+                      alerts.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      nm.createNotificationChannel(alerts);
+
+                      NotificationChannel callCh = new NotificationChannel(
+                          CH_CALL,
+                          "Ongoing Voice Call",
+                          NotificationManager.IMPORTANCE_LOW
+                      );
+                      nm.createNotificationChannel(callCh);
+                  }
+              }
+
+              private void requestRuntimePermissions() {
+                  List<String> needed = new ArrayList<>();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                      }
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                          needed.add(Manifest.permission.READ_MEDIA_IMAGES);
+                      }
+                  } else if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                          needed.add(Manifest.permission.WRITE_EXTERNAL_STORAGE);
+                      }
+                  }
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                      needed.add(Manifest.permission.RECORD_AUDIO);
+                  }
+                  if (!needed.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), REQ_PERMS);
+                  }
+              }
+
+              public class AndroidBridge {
+                  private final Context ctx;
+                  private final WebView webView;
+
+                  AndroidBridge(Context ctx, WebView webView) {
+                      this.ctx = ctx;
+                      this.webView = webView;
+                  }
+
+                  @JavascriptInterface
+                  public void printPage() {
+                      runOnUiThread(() -> {
+                          try {
+                              PrintManager pm = (PrintManager) ctx.getSystemService(Context.PRINT_SERVICE);
+                              String jobName = "Management_System_" + System.currentTimeMillis();
+                              PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(jobName);
+                              pm.print(jobName, adapter, new PrintAttributes.Builder().build());
+                          } catch (Exception e) {
+                              Toast.makeText(ctx, "Print error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                          }
+                      });
+                  }
+
+                  @JavascriptInterface
+                  public void saveBase64Image(String dataUrl, String fileName) {
+                      try {
+                          String base64 = dataUrl.contains(",") ? dataUrl.split(",", 2)[1] : dataUrl;
+                          byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                          String safeName = (fileName == null || fileName.isEmpty())
+                              ? "Management_" + System.currentTimeMillis() + ".png"
+                              : fileName;
+
+                          ContentValues values = new ContentValues();
+                          values.put(MediaStore.Images.Media.DISPLAY_NAME, safeName);
+                          values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Management System");
+                              values.put(MediaStore.Images.Media.IS_PENDING, 1);
+                          }
+
+                          Uri uri = ctx.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                          if (uri != null) {
+                              try (OutputStream out = ctx.getContentResolver().openOutputStream(uri)) {
+                                  out.write(bytes);
+                              }
+                              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                                  values.clear();
+                                  values.put(MediaStore.Images.Media.IS_PENDING, 0);
+                                  ctx.getContentResolver().update(uri, values, null, null);
+                              }
+                              runOnUiThread(() -> Toast.makeText(ctx, "Saved to Gallery: " + safeName, Toast.LENGTH_SHORT).show());
+                          }
+                      } catch (Exception e) {
+                          runOnUiThread(() -> Toast.makeText(ctx, "Save failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void showNotification(String title, String body) {
+                      try {
+                          NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                          if (nm == null) return;
+                          Intent intent = new Intent(ctx, MainActivity.class);
+                          intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                          PendingIntent pi = PendingIntent.getActivity(ctx, 0, intent,
+                              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                          NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CH_ALERTS)
+                              .setSmallIcon(R.mipmap.ic_launcher)
+                              .setContentTitle(title == null ? "Management System" : title)
+                              .setContentText(body == null ? "" : body)
+                              .setPriority(NotificationCompat.PRIORITY_HIGH)
+                              .setDefaults(NotificationCompat.DEFAULT_ALL)
+                              .setAutoCancel(true)
+                              .setContentIntent(pi);
+
+                          nm.notify((int) (System.currentTimeMillis() & 0x7fffffff), b.build());
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void setSpeakerphone(boolean loud) {
+                      try {
+                          AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                          if (am != null) {
+                              am.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                              am.setSpeakerphoneOn(loud);
+                          }
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void startCallNotification(String title) {
+                      try {
+                          NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                          if (nm == null) return;
+                          Intent intent = new Intent(ctx, MainActivity.class);
+                          intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                          PendingIntent pi = PendingIntent.getActivity(ctx, 1, intent,
+                              PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                          NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CH_CALL)
+                              .setSmallIcon(R.mipmap.ic_launcher)
+                              .setContentTitle(title == null ? "Ongoing Call" : title)
+                              .setContentText("Tap to return to call")
+                              .setOngoing(true)
+                              .setContentIntent(pi);
+
+                          nm.notify(CALL_NOTIF_ID, b.build());
+                      } catch (Exception ignored) {}
+                  }
+
+                  @JavascriptInterface
+                  public void stopCallNotification() {
+                      try {
+                          NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                          if (nm != null) nm.cancel(CALL_NOTIF_ID);
+                          AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                          if (am != null) {
+                              am.setSpeakerphoneOn(false);
+                              am.setMode(AudioManager.MODE_NORMAL);
+                          }
+                      } catch (Exception ignored) {}
+                  }
               }
           }
-          buildTypes {"""
+          JAVA
 
-          if "signingConfigs" not in g:
-              g = g.replace("    buildTypes {", signing_block, 1)
-          g = g.replace(
-              "minifyEnabled false",
-              "signingConfig signingConfigs.release\n            minifyEnabled false",
-              1
+      - name: Configure Version & Signing in build.gradle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release-key.jks
+          python3 - << 'EOF'
+          import os, re
+          path = 'android/app/build.gradle'
+          with open(path, 'r', encoding='utf-8') as f:
+              txt = f.read()
+
+          ver_code = os.environ['VER_CODE']
+          ver_name = os.environ['VER_NAME']
+          txt = re.sub(r'versionCode\s+\d+', f'versionCode {ver_code}', txt)
+          txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "{ver_name}"', txt)
+
+          signing = """
+              signingConfigs {
+                  release {
+                      storeFile file("release-key.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+          txt = txt.replace('buildTypes {', signing + '\n    buildTypes {', 1)
+          txt = re.sub(
+              r'(release\s*\{)',
+              r'\1\n            signingConfig signingConfigs.release',
+              txt,
+              count=1
           )
-          with open(p, "w", encoding="utf-8") as f:
-              f.write(g)
-          PYEOF
+          with open(path, 'w', encoding='utf-8') as f:
+              f.write(txt)
+          EOF
 
-      - name: Build signed release APK
-        working-directory: android
+      - name: Build Release APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          cd android
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk ../Smart-Management.apk
 
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Smart-Management-APK
-          path: Smart-Management.apk
-
-      - name: Publish Public Direct APK Download Link
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: Smart Management Latest APK
+          tag_name: v${{ env.VER_NAME }}
+          name: Management System v${{ env.VER_NAME }}
           files: Smart-Management.apk
-          body: Direct download link for the latest signed Management System Android APK.
+          make_latest: true
