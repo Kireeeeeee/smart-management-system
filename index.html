@@ -654,7 +654,7 @@ body.dark-mode .fcInputRow input{background:#0f172a;border-color:#475569;color:#
 <div id="updateBanner">
   <span id="updateBannerText">🚀 New update available!</span>
   <div style="display:flex;align-items:center;gap:6px">
-    <a id="updateBannerLink" href="https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management-v1.0.00000150.apk" target="_blank" rel="noopener">Download APK</a>
+    <a id="updateBannerLink" href="https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk" target="_blank" rel="noopener">Download APK</a>
     <button type="button" id="updateBannerClose" aria-label="Dismiss">✕</button>
   </div>
 </div>
@@ -708,7 +708,7 @@ body.dark-mode .fcInputRow input{background:#0f172a;border-color:#475569;color:#
   <div class="drHead">
     <div class="drAppIcon" style="overflow:hidden;padding:0;background:#fff"><img src="./icon-192.png" alt="Logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <p class="drTitle" id="drAppName">Management System</p>
-    <p class="drSub" id="drAppVersion">Version 1.0.00000150</p>
+    <p class="drSub" id="drAppVersion">Version 1.0.00000012</p>
     <p class="drSub" id="drUserCode" style="margin-top:4px;font-weight:700;letter-spacing:.5px;color:#bfdbfe"></p>
     <p class="drSub" id="drUserEmail" style="margin-top:2px;opacity:.85;word-break:break-all"></p>
   </div>
@@ -1358,9 +1358,12 @@ try{drawQr(x,qrText,780,220,190);}catch(e){console.error('QR draw error:',e);}
 if(asPdf){var w=window.open('','_blank');
 w.document.write('<html><head><title>'+filename+'</title><style>@page{size:landscape;margin:10mm}body{margin:0;text-align:center}img{width:100%}</style></head><body><img src="'+c.toDataURL('image/png')+'"></body></html>');
 w.document.close();setTimeout(function(){w.print();},600);}
-else{var a=document.createElement('a');a.href=c.toDataURL('image/png');a.download=filename;
+else{var dUrl=c.toDataURL('image/png');
+var br=(function(){try{return window.AndroidBridge||(window.parent&&window.parent.AndroidBridge)||(window.top&&window.top.AndroidBridge)||null;}catch(e){return null;}})();
+if(br&&typeof br.saveBase64Image==='function'){br.saveBase64Image(dUrl,filename);alert('Saving card to Gallery: Pictures/Management System/'+filename);}
+else{var a=document.createElement('a');a.href=dUrl;a.download=filename;
 document.body.appendChild(a);a.click();a.remove();
-alert('Card downloaded. Please check your Download folder.');}}
+alert('Card downloaded. Please check your Download folder.');}}}
 if(photo){var img=new Image();
 img.onload=function(){x.save();x.beginPath();x.arc(165,360,120,0,Math.PI*2);x.clip();
 var s=Math.max(240/img.width,240/img.height),w=img.width*s,h=img.height*s;
@@ -1893,9 +1896,11 @@ function saveImage(doc){
   x.font='20px Arial';x.fillText('Smart Accounts Management',M,92);
   x.textAlign='right';x.fillText('Printed: '+printDateTime(),W-M,92);x.textAlign='left';
   page.forEach(pair=>pair[0].draw(x,pair[1]));
+  const rName='My-Hisab-Report-'+(p+1)+'.png';
+  const rUrl=cv.toDataURL('image/png');
+  if(window.__saveImgNative&&window.__saveImgNative(rUrl,rName))return;
   const a=document.createElement('a');
-  a.download='My-Hisab-Report-'+(p+1)+'.png';
-  a.href=cv.toDataURL('image/png');
+  a.download=rName;a.href=rUrl;
   document.body.appendChild(a);a.click();a.remove();});
 }
 function openHisabPhotoPreview(canvas, filename, title){
@@ -1918,14 +1923,31 @@ function openHisabPhotoPreview(canvas, filename, title){
    '<button type="button" id="hpDlBtn" style="flex:1;padding:11px;border:0;border-radius:10px;background:#1769ff;color:#fff;font-weight:bold;cursor:pointer">⬇️ Download PNG</button>'+
    '<button type="button" id="hpShareBtn" style="flex:1;padding:11px;border:0;border-radius:10px;background:#0a9d58;color:#fff;font-weight:bold;cursor:pointer">📤 Share / Save</button>'+
   '</div>'+
-  '<p style="text-align:center;font-size:11.5px;color:#64748b;margin:8px 0 0">APK Tip: You can also long-press the image above to save it to your gallery.</p>'+
+  '<div id="hpStatus" style="text-align:center;font-size:12px;font-weight:bold;color:#15803d;margin:8px 0 0"></div>'+
+  '<p style="text-align:center;font-size:11.5px;color:#64748b;margin:4px 0 0">APK Tip: You can also long-press the image above to save it to your gallery.</p>'+
  '</div>';
  document.getElementById('hpCloseBtn').onclick = () => { m.style.display = 'none'; };
  document.getElementById('hpDlBtn').onclick = () => {
+  const st = document.getElementById('hpStatus');
+  const fName = filename || ('MyHisab_Report_' + Date.now() + '.png');
+  let br = null;
+  try { br = window.AndroidBridge || (window.parent && window.parent.AndroidBridge) || (window.top && window.top.AndroidBridge) || null; } catch(e){}
+  if (br && typeof br.saveBase64Image === 'function') {
+   try {
+    if (st) { st.style.color = '#15803d'; st.textContent = '⏳ Saving to Gallery...'; }
+    br.saveBase64Image(dataUrl, fName);
+    if (st) { st.style.color = '#15803d'; st.textContent = '✅ Sent to Gallery: Pictures/Management System/' + fName; }
+    return;
+   } catch(e) {
+    if (st) { st.style.color = '#dc2626'; st.textContent = '⚠️ Native save error: ' + (e && e.message ? e.message : e); }
+    return;
+   }
+  }
   try {
    const a = document.createElement('a');
-   a.href = dataUrl; a.download = filename || 'MyHisab_Report.png';
+   a.href = dataUrl; a.download = fName;
    document.body.appendChild(a); a.click(); a.remove();
+   if (st) { st.style.color = '#15803d'; st.textContent = 'Download started: ' + fName; }
   } catch(e){ alert('Long-press the image to save.'); }
  };
  document.getElementById('hpShareBtn').onclick = async () => {
@@ -2432,15 +2454,26 @@ function stockBadge(stock){
   if(stock<=5)return '<span class="badge b-warn">Low ('+stock+')</span>';
   return '<span class="badge b-ok">Stock: '+stock+'</span>';
 }
-const savePhoto=(cv,name)=>cv.toBlob(b=>{
-  let a=document.createElement('a');
-  a.href=URL.createObjectURL(b);
-  a.download=name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-},'image/png');
+const savePhoto=(cv,name)=>{
+  try{
+    const dUrl=cv.toDataURL('image/png');
+    const br=window.AndroidBridge||(window.parent&&window.parent.AndroidBridge)||(window.top&&window.top.AndroidBridge)||null;
+    if(br&&typeof br.saveBase64Image==='function'){
+      br.saveBase64Image(dUrl,name||('MySales_'+Date.now()+'.png'));
+      try{toast('✅ Saved to Gallery: Pictures/Management System/'+(name||''));}catch(e){}
+      return;
+    }
+  }catch(e){}
+  cv.toBlob(b=>{
+    let a=document.createElement('a');
+    a.href=URL.createObjectURL(b);
+    a.download=name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  },'image/png');
+};
 function inWords(n){
   n=Math.round(+n||0);
   if(!n)return 'Zero Taka Only';
@@ -3373,7 +3406,30 @@ const frames = {};
 let currentApp = 'hisab';
 
 function source(name){
-  return document.getElementById('tpl-' + name).textContent.trim();
+  var html = document.getElementById('tpl-' + name).textContent.trim();
+  var bridgeScript = '<script>(function(){' +
+    'function getBr(){try{return window.AndroidBridge||(window.parent&&window.parent.AndroidBridge)||(window.top&&window.top.AndroidBridge)||null;}catch(e){return null;}}' +
+    'function saveNative(dataUrl,fname){var br=getBr();if(!br||typeof br.saveBase64Image!=="function"||!dataUrl||dataUrl.indexOf("data:image/")!==0)return false;try{br.saveBase64Image(dataUrl,fname||("Management_"+Date.now()+".png"));return true;}catch(e){return false;}}' +
+    'window.__saveImgNative=saveNative;' +
+    'var origClick=HTMLAnchorElement.prototype.click;' +
+    'HTMLAnchorElement.prototype.click=function(){' +
+      'var href=this.getAttribute("href")||this.href||"";' +
+      'var dl=this.getAttribute("download")||"";' +
+      'var br=getBr();' +
+      'if(br&&typeof br.saveBase64Image==="function"&&dl){' +
+        'if(href.indexOf("data:image/")===0){saveNative(href,dl);return;}' +
+        'if(href.indexOf("blob:")===0&&/\.(png|jpe?g|webp)$/i.test(dl)){' +
+          'var selfDl=dl;' +
+          'fetch(href).then(function(r){return r.blob();}).then(function(bl){var fr=new FileReader();fr.onload=function(){saveNative(fr.result,selfDl);};fr.readAsDataURL(bl);}).catch(function(){});' +
+          'return;' +
+        '}' +
+      '}' +
+      'return origClick.apply(this,arguments);' +
+    '};' +
+  '})();<\/script>';
+  var idx = html.lastIndexOf('</body>');
+  if (idx !== -1) return html.slice(0, idx) + bridgeScript + html.slice(idx);
+  return html + bridgeScript;
 }
 function clearFrames(){
   for(const k in frames){
@@ -6161,10 +6217,10 @@ if ('serviceWorker' in navigator) {
 window.__APP_INFO = {
   name: 'Smart Management',
   packageName: 'smart.management',
-  version: '1.0.00000150',
-  build: 150,
+  version: '1.0.00000013',
+  build: 13,
   updated: '2026-12-31',
-  apkUrl: 'https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management-v1.0.00000150.apk',
+  apkUrl: 'https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk',
   webUrl: 'https://kireeeeeee.github.io/smart-management-system/',
   contactName: 'MD KHALED HOSSEN',
   phone: '01783094441',
