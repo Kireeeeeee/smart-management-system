@@ -67,6 +67,11 @@ jobs:
                   txt = re.sub(r"sms-cache-v\d+", f"sms-cache-v{ver_code}", txt)
                   txt = re.sub(r"1\.0\.\d{8}", ver_name, txt)
                   txt = re.sub(r"build:\s*\d+", f"build: {ver_code}", txt)
+                  txt = re.sub(
+                      r"https://github\.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management[^\"'\s]*\.apk",
+                      apk_url,
+                      txt
+                  )
                   with open(path, 'w', encoding='utf-8') as f:
                       f.write(txt)
           EOF
