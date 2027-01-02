@@ -34,25 +34,29 @@ jobs:
         run: |
           export VER_CODE=$((100 + ${{ github.run_number }}))
           export VER_NAME="1.0.$(printf '%08d' $VER_CODE)"
+          export APK_FILE="Smart-Management-v${VER_NAME}.apk"
           echo "VER_CODE=$VER_CODE" >> "$GITHUB_ENV"
           echo "VER_NAME=$VER_NAME" >> "$GITHUB_ENV"
+          echo "APK_FILE=$APK_FILE" >> "$GITHUB_ENV"
 
           python3 - << 'EOF'
           import json, os, re
 
           ver_code = int(os.environ['VER_CODE'])
           ver_name = os.environ['VER_NAME']
+          apk_file = os.environ['APK_FILE']
+          apk_url = f"https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/{apk_file}"
 
           if os.path.exists('version.json'):
               with open('version.json', 'r', encoding='utf-8') as f:
                   v = json.load(f)
           else:
               v = {
-                  "apkUrl": "https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk",
                   "webUrl": "https://kireeeeeee.github.io/smart-management-system/"
               }
           v['version'] = ver_name
           v['build'] = ver_code
+          v['apkUrl'] = apk_url
           with open('version.json', 'w', encoding='utf-8') as f:
               json.dump(v, f, indent=2)
 
@@ -541,12 +545,15 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk ../Smart-Management.apk
+          cp app/build/outputs/apk/release/app-release.apk "../${APK_FILE}"
+          cp app/build/outputs/apk/release/app-release.apk "../Smart-Management.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VER_NAME }}
           name: Management System v${{ env.VER_NAME }}
-          files: Smart-Management.apk
+          files: |
+            ${{ env.APK_FILE }}
+            Smart-Management.apk
           make_latest: true
