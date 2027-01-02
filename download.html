@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Downloading Management System APK...</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#0f172a;color:#fff;text-align:center;padding:20px}
+    .card{background:#1e293b;padding:28px 24px;border-radius:16px;max-width:340px;width:100%;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+    a{display:inline-block;margin-top:14px;background:#22c55e;color:#052e16;text-decoration:none;font-weight:800;padding:11px 18px;border-radius:10px}
+    p{font-size:13px;color:#cbd5e1;margin:8px 0 0}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2 style="margin:0 0 6px;font-size:18px">Management System</h2>
+    <p id="status">Preparing latest version download...</p>
+    <a id="dlBtn" href="https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk">Download APK</a>
+  </div>
+  <script>
+    fetch('./version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r) { return r.json(); })
+      .then(function(v) {
+        if (v && v.apkUrl) {
+          document.getElementById('status').textContent = 'Downloading v' + (v.version || '') + '...';
+          document.getElementById('dlBtn').href = v.apkUrl;
+          window.location.replace(v.apkUrl);
+        }
+      })
+      .catch(function() {
+        document.getElementById('status').textContent = 'Tap below to download the latest APK.';
+      });
+  </script>
+</body>
+</html>
