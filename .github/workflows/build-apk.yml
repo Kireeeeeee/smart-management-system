@@ -444,8 +444,16 @@ jobs:
           txt = re.sub(r'versionCode\s+\d+', f'versionCode {ver_code}', txt)
           txt = re.sub(r'versionName\s+"[^"]+"', f'versionName "{ver_name}"', txt)
 
-          signing = """
-              signingConfigs {
+          # Add signingConfig inside buildTypes -> release FIRST
+          txt = re.sub(
+              r'(buildTypes\s*\{\s*release\s*\{)',
+              r'\1\n            signingConfig signingConfigs.release',
+              txt,
+              count=1
+          )
+
+          # Insert signingConfigs block BEFORE buildTypes
+          signing = """signingConfigs {
                   release {
                       storeFile file("release-key.jks")
                       storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -453,14 +461,9 @@ jobs:
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-          """
-          txt = txt.replace('buildTypes {', signing + '\n    buildTypes {', 1)
-          txt = re.sub(
-              r'(release\s*\{)',
-              r'\1\n            signingConfig signingConfigs.release',
-              txt,
-              count=1
-          )
+              """
+          txt = txt.replace('buildTypes {', signing + 'buildTypes {', 1)
+
           with open(path, 'w', encoding='utf-8') as f:
               f.write(txt)
           EOF
