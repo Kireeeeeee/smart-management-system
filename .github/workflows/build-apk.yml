@@ -86,7 +86,7 @@ jobs:
       - name: Initialize Capacitor Android Project
         run: |
           npm init -y > /dev/null 2>&1
-          npm install @capacitor/core @capacitor/cli @capacitor/android --no-audit --no-fund
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/push-notifications --no-audit --no-fund
           cat > capacitor.config.json << EOF
           {
             "appId": "smart.management",
@@ -98,6 +98,9 @@ jobs:
           }
           EOF
           npx cap add android
+          if [ -f "google-services.json" ]; then
+            cp google-services.json android/app/google-services.json
+          fi
           npx cap sync android
 
       - name: Resize Launcher Icons & Configure AndroidManifest + MainActivity Bridge
