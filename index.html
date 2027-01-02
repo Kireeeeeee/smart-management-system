@@ -728,6 +728,7 @@ body.dark-mode .fcInputRow input{background:#0f172a;border-color:#475569;color:#
     <div class="drSectionLabel">App Information</div>
     <button class="drItem" id="drToggleTheme" type="button">🌙 Dark Mode</button>
     <button class="drItem" id="drToggleSound" type="button">🔔 App Sound: On</button>
+    <button class="drItem" id="drToggleScreenshot" type="button">🔓 Screenshot Block: Off</button>
     <button class="drItem" id="drToggleAbout" type="button">ℹ️ About App</button>
     <div class="drInfoBox" id="drAboutBox"></div>
 
@@ -5495,6 +5496,33 @@ window.__playSfx = function(type) {
     localStorage.setItem('__appSoundMuted', next);
     paint();
     if (next === '0') window.__playSfx('success');
+  };
+})();
+
+// Screenshot Block toggle in Drawer (persists & syncs with Android FLAG_SECURE)
+(function() {
+  const b = $('drToggleScreenshot');
+  if (!b) return;
+  const apply = (blocked) => {
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.setScreenshotBlocked === 'function') {
+        window.AndroidBridge.setScreenshotBlocked(!!blocked);
+      }
+    } catch (e) {}
+  };
+  const paint = () => {
+    const blocked = localStorage.getItem('__screenshotBlocked') === '1';
+    b.textContent = blocked ? '🔒 Screenshot Block: On' : '🔓 Screenshot Block: Off';
+    apply(blocked);
+  };
+  paint();
+  b.onclick = () => {
+    const next = localStorage.getItem('__screenshotBlocked') === '1' ? '0' : '1';
+    localStorage.setItem('__screenshotBlocked', next);
+    paint();
+    if (typeof showToast === 'function') {
+      showToast(next === '1' ? '🔒 Screenshot blocking enabled' : '🔓 Screenshot blocking disabled');
+    }
   };
 })();
 
