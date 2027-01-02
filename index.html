@@ -654,7 +654,7 @@ body.dark-mode .fcInputRow input{background:#0f172a;border-color:#475569;color:#
 <div id="updateBanner">
   <span id="updateBannerText">🚀 New update available!</span>
   <div style="display:flex;align-items:center;gap:6px">
-    <a id="updateBannerLink" href="https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management-v1.0.00000147.apk" target="_blank" rel="noopener">Download APK</a>
+    <a id="updateBannerLink" href="https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk" target="_blank" rel="noopener">Download APK</a>
     <button type="button" id="updateBannerClose" aria-label="Dismiss">✕</button>
   </div>
 </div>
@@ -708,7 +708,7 @@ body.dark-mode .fcInputRow input{background:#0f172a;border-color:#475569;color:#
   <div class="drHead">
     <div class="drAppIcon" style="overflow:hidden;padding:0;background:#fff"><img src="./icon-192.png" alt="Logo" style="width:100%;height:100%;object-fit:cover;display:block"></div>
     <p class="drTitle" id="drAppName">Management System</p>
-    <p class="drSub" id="drAppVersion">Version 1.0.00000147</p>
+    <p class="drSub" id="drAppVersion">Version 1.0.00000012</p>
     <p class="drSub" id="drUserCode" style="margin-top:4px;font-weight:700;letter-spacing:.5px;color:#bfdbfe"></p>
     <p class="drSub" id="drUserEmail" style="margin-top:2px;opacity:.85;word-break:break-all"></p>
   </div>
@@ -5430,6 +5430,9 @@ async function sendPublicChatMessage() {
     });
     chatReplyTo = null;
     if ($('chatReplyBar')) $('chatReplyBar').style.display = 'none';
+    if (typeof window.__sendInstantPush === 'function') {
+      window.__sendInstantPush((userProfile && userProfile.displayName) || activeUser.displayName || 'New Message', txt.slice(0, 120), 'public', null);
+    }
   } catch (err) {
     showToast('⚠️ Failed to send: ' + (err.message || err.code || 'Error'), 3500);
   }
@@ -5825,6 +5828,11 @@ async function sendFcMessage() {
     fcReplyTo = null;
     if ($('fcReplyBar')) $('fcReplyBar').style.display = 'none';
     window.__playSfx('send');
+    if (typeof window.__sendInstantPush === 'function') {
+      const _roomInfo = fcRoomsList.find((x) => x.id === fcActiveRoom) || {};
+      const _members = (fcActiveRoom !== 'public' && Array.isArray(_roomInfo.members) && _roomInfo.members.length) ? _roomInfo.members : null;
+      window.__sendInstantPush((userProfile && userProfile.displayName) || activeUser.displayName || 'New Message', txt.slice(0, 120), fcActiveRoom, _members);
+    }
   } catch (err) {
     showToast('⚠️ Send failed');
   }
@@ -5934,6 +5942,7 @@ async function endActiveCall() {
 // Admin Broadcast Notice Banner listener
 function listenAdminNotice() {
   if (!activeUser || noticeUnsub) return;
+  if (typeof window.__registerFcmToken === 'function') window.__registerFcmToken();
   noticeUnsub = onSnapshot(doc(db, 'appAnnouncements', 'current'), (snap) => {
     const bn = $('adminNoticeBanner');
     if (!bn) return;
@@ -5953,6 +5962,54 @@ function listenAdminNotice() {
     };
   }, () => {});
 }
+
+// Free Cloudflare Worker Instant FCM Push Notification Sender
+window.__PUSH_WORKER_URL = 'https://sms-push.customersstore-contact.workers.dev';
+window.__sendInstantPush = async function(title, body, room, members) {
+  try {
+    if (!activeUser || !navigator.onLine || !window.__PUSH_WORKER_URL) return;
+    const idToken = await activeUser.getIdToken();
+    fetch(window.__PUSH_WORKER_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + idToken },
+      body: JSON.stringify({
+        title: String(title || 'Management System'),
+        body: String(body || ''),
+        senderUid: activeUser.uid,
+        room: String(room || 'public'),
+        members: Array.isArray(members) ? members : null
+      })
+    }).catch(() => {});
+  } catch (e) {}
+};
+
+// Register native FCM Push Token via Capacitor PushNotifications (Android APK)
+window.__registerFcmToken = async function() {
+  try {
+    if (!activeUser || !window.Capacitor || !window.Capacitor.Plugins || !window.Capacitor.Plugins.PushNotifications) return;
+    const PN = window.Capacitor.Plugins.PushNotifications;
+    const perm = await PN.requestPermissions();
+    if (perm && perm.receive === 'granted') {
+      if (!window.__fcmBound) {
+        window.__fcmBound = true;
+        PN.addListener('registration', (token) => {
+          if (token && token.value && activeUser) {
+            setDoc(doc(db, 'users', activeUser.uid), {
+              fcmToken: token.value,
+              accountCode: (userProfile && userProfile.accountCode) || '',
+              updatedAt: Date.now()
+            }, { merge: true }).catch(() => {});
+          }
+        });
+        PN.addListener('pushNotificationActionPerformed', (act) => {
+          const rm = (act && act.notification && act.notification.data && act.notification.data.room) || 'public';
+          if (rm !== 'notice' && typeof openFullScreenChat === 'function') openFullScreenChat(rm);
+        });
+      }
+      await PN.register();
+    }
+  } catch (e) {}
+};
 
 // Wire Full-Screen Chat, Call Bar, and Admin Notice / Group buttons
 if ($('mTabChat')) {
@@ -5985,6 +6042,7 @@ if ($('btnPublishNotice')) $('btnPublishNotice').onclick = async () => {
   const body = ($('admNoticeBody').value || '').trim();
   if (!title || !body) return showToast('Enter notice title and message');
   await setDoc(doc(db, 'appAnnouncements', 'current'), { active: true, title, body, type: $('admNoticeType').value || 'info', updatedAt: Date.now() });
+  if (typeof window.__sendInstantPush === 'function') window.__sendInstantPush(title, body, 'notice', null);
   showToast('📢 Notice banner published to all users');
 };
 if ($('btnClearNotice')) $('btnClearNotice').onclick = async () => {
@@ -6103,10 +6161,10 @@ if ('serviceWorker' in navigator) {
 window.__APP_INFO = {
   name: 'Smart Management',
   packageName: 'smart.management',
-  version: '1.0.00000147',
-  build: 147,
+  version: '1.0.00000013',
+  build: 13,
   updated: '2026-12-31',
-  apkUrl: 'https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management-v1.0.00000147.apk',
+  apkUrl: 'https://github.com/Kireeeeeee/smart-management-system/releases/latest/download/Smart-Management.apk',
   webUrl: 'https://kireeeeeee.github.io/smart-management-system/',
   contactName: 'MD KHALED HOSSEN',
   phone: '01783094441',
