@@ -2301,5 +2301,37 @@ function exportSectionCsv(containerId, filePrefix) {
 })();
 </script>
 
+
+<script>
+// Native Android APK Bridge for Print/PDF & Gallery PNG Save (falls back to browser cleanly)
+(function() {
+  var origPrint = window.print;
+  window.print = function() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+      try { window.AndroidBridge.printPage(); return; } catch (e) {}
+    }
+    if (origPrint) origPrint.call(window);
+  };
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest('button, a');
+    if (!btn) return;
+    if (btn.id === 'pmDlBtn' || (btn.textContent && btn.textContent.indexOf('Download PNG') !== -1)) {
+      var img = document.getElementById('pmImgPreview');
+      if (img && img.src && img.src.indexOf('data:image/') === 0 && window.AndroidBridge && window.AndroidBridge.saveBase64Image) {
+        try {
+          window.AndroidBridge.saveBase64Image(img.src, 'Management_' + Date.now() + '.png');
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        } catch (err) {}
+      }
+    }
+  }, true);
+  // Gentle copyright-free success sound via parent frame
+  window.__playSuccessSound = function() {
+    try { if (window.parent && window.parent.__playSfx) window.parent.__playSfx('success'); } catch (e) {}
+  };
+})();
+</script>
+
 </body>
 </html>

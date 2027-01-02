@@ -476,9 +476,181 @@ body.dark-mode .chatReplyQuote{background:#0f172a;color:#cbd5e1}
 body.dark-mode .adminChatCfg{background:#1e293b;border-color:#334155;color:#f1f5f9}
 body.dark-mode .chatInputRow input{background:#0f172a;border-color:#475569;color:#f8fafc}
 
+
+/* Top In-App Notification Banner & Admin Broadcast Banner */
+#adminNoticeBanner{
+  position:fixed;top:0;left:0;right:0;z-index:11200;display:none;
+  align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;font-size:12.5px;color:#fff;
+  background:linear-gradient(90deg,#1e3a8a,#1769ff);box-shadow:0 4px 18px rgba(15,23,42,.35);
+}
+#adminNoticeBanner.alert{background:linear-gradient(90deg,#991b1b,#dc2626)}
+#adminNoticeBanner.update{background:linear-gradient(90deg,#065f46,#059669)}
+#topMsgToast{
+  position:fixed;top:10px;left:10px;right:10px;z-index:11500;display:none;
+  align-items:center;gap:10px;background:#0f172a;color:#fff;
+  border-radius:12px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.45);
+  border-left:4px solid #22c55e;cursor:pointer;font-size:12.5px;
+}
+
+/* Full-Screen WhatsApp-Style Chat Overlay */
+#fullChatOverlay{
+  position:fixed;inset:0;z-index:10900;display:none;flex-direction:column;
+  background:#eef2f7;color:#0f172a;
+}
+#fullChatOverlay.open{display:flex}
+.fcHeader{
+  display:flex;align-items:center;gap:8px;padding:10px 12px;
+  background:linear-gradient(90deg,#0f2942,#1769ff);color:#fff;
+  box-shadow:0 2px 10px rgba(15,23,42,.2);flex-shrink:0;
+}
+.fcBackBtn{
+  width:34px;height:34px;border:0;border-radius:9px;background:rgba(255,255,255,.16);
+  color:#fff;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.fcTitleBox{min-width:0;flex:1}
+.fcTitle{font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcSub{font-size:11px;color:#dbeafe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcIconBtn{
+  height:32px;padding:0 9px;border:0;border-radius:8px;background:rgba(255,255,255,.16);
+  color:#fff;font-size:12.5px;font-weight:700;cursor:pointer;flex-shrink:0;
+}
+.fcRoomsBar{
+  display:flex;gap:6px;overflow-x:auto;padding:7px 10px;background:#fff;
+  border-bottom:1px solid #e2e8f0;flex-shrink:0;
+}
+.fcRoomChip{
+  border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:11.5px;font-weight:700;
+  padding:5px 11px;border-radius:99px;cursor:pointer;white-space:nowrap;
+}
+.fcRoomChip.active{background:#1769ff;color:#fff;border-color:#1769ff}
+.fcStream{
+  flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;
+  -webkit-user-select:none;user-select:none;transition:filter .15s;
+}
+.fcStream.privacy-blur{filter:blur(10px);pointer-events:none}
+/* Compact WhatsApp-Style Chat Bubbles */
+.fcBubble{
+  max-width:86%;align-self:flex-start;background:#fff;border:1px solid #e2e8f0;
+  border-radius:12px;border-top-left-radius:4px;padding:6px 9px;font-size:12.5px;line-height:1.35;
+  touch-action:pan-y;transition:transform .15s ease;cursor:pointer;
+}
+.fcBubble.mine{align-self:flex-end;background:#dcfce7;border-color:#bbf7d0;border-top-left-radius:12px;border-top-right-radius:4px}
+.fcBubble.deleted{opacity:.6;font-style:italic;background:#f1f5f9}
+.fcMeta{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.fcMiniAv{
+  width:24px;height:24px;border-radius:50%;overflow:hidden;flex-shrink:0;
+  background:#dbeafe;color:#1d4ed8;font-size:10px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;border:1.5px solid #cbd5e1;
+}
+.fcMiniAv img{width:100%;height:100%;object-fit:cover;display:block}
+.fcMiniAv.vb-admin{border-color:#d4af37;box-shadow:0 0 0 1px #0f172a}
+.fcMiniAv.vb-blue{border-color:#0066ff}
+.fcMiniAv.vb-gold{border-color:#eab308}
+.fcMiniAv.vb-emerald{border-color:#00c853}
+.fcMiniAv.vb-diamond{border-color:#8b5cf6}
+.fcMiniAv.vb-ruby{border-color:#ff1744}
+.fcMiniAv.vb-platinum{border-color:#64748b}
+.fcName{font-size:10.5px;font-weight:700;color:#0f2942}
+.fcTime{font-size:9.5px;color:#64748b;margin-left:auto}
+.fcText{font-size:12.5px;color:#0f172a;word-break:break-word;white-space:pre-wrap;pointer-events:none}
+.fcActions{display:none;gap:5px;margin-top:5px;padding-top:5px;border-top:1px dashed #cbd5e1;flex-wrap:wrap}
+.fcBubble.show-actions .fcActions{display:flex}
+.fcFooter{
+  display:flex;flex-direction:column;gap:5px;padding:8px 10px;background:#fff;
+  border-top:1px solid #e2e8f0;flex-shrink:0;
+}
+.fcInputRow{display:flex;gap:6px;align-items:center}
+.fcInputRow input{
+  flex:1;padding:10px 12px;border:1px solid #cbd5e1;border-radius:99px;font-size:13.5px;outline:none;background:#f8fafc;
+}
+.fcSendBtn{
+  padding:10px 16px;border:0;border-radius:99px;background:#1769ff;color:#fff;
+  font-weight:700;font-size:13px;cursor:pointer;
+}
+
+/* Ongoing Minimized Call Bar */
+#callBar{
+  position:fixed;bottom:14px;left:12px;right:76px;z-index:11300;display:none;
+  align-items:center;justify-content:space-between;gap:8px;
+  background:linear-gradient(90deg,#065f46,#059669);color:#fff;
+  border-radius:14px;padding:8px 12px;box-shadow:0 10px 26px rgba(0,0,0,.35);font-size:12px;
+}
+#callBar button{
+  border:0;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;
+  background:rgba(255,255,255,.2);color:#fff;
+}
+#callBar button.end{background:#dc2626}
+
+body.dark-mode #fullChatOverlay{background:#0b1220;color:#f1f5f9}
+body.dark-mode .fcRoomsBar, body.dark-mode .fcFooter{background:#111827;border-color:#334155}
+body.dark-mode .fcRoomChip{background:#1e293b;border-color:#475569;color:#cbd5e1}
+body.dark-mode .fcBubble{background:#1e293b;border-color:#334155;color:#f1f5f9}
+body.dark-mode .fcBubble.mine{background:#14532d;border-color:#166534}
+body.dark-mode .fcName, body.dark-mode .fcText{color:#f8fafc}
+body.dark-mode .fcInputRow input{background:#0f172a;border-color:#475569;color:#f8fafc}
+
 </style>
 </head>
 <body>
+<div id="adminNoticeBanner">
+  <div style="min-width:0;flex:1">
+    <b id="anTitle" style="display:block;font-size:12.5px">Notice</b>
+    <span id="anBody" style="font-size:11.5px;opacity:.95"></span>
+  </div>
+  <button type="button" id="anCloseBtn" style="border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:7px;padding:3px 8px;font-weight:700;cursor:pointer">✕</button>
+</div>
+
+<div id="topMsgToast">
+  <span style="font-size:18px">💬</span>
+  <div style="min-width:0;flex:1">
+    <b id="tmtTitle" style="display:block;font-size:12px">New Message</b>
+    <span id="tmtBody" style="font-size:11.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block"></span>
+  </div>
+</div>
+
+<div id="callBar">
+  <div style="min-width:0;flex:1">
+    <b id="cbRoomName" style="display:block">Voice Call</b>
+    <small id="cbStatus" style="opacity:.9">Connected • Live</small>
+  </div>
+  <div style="display:flex;gap:5px">
+    <button type="button" id="cbMuteBtn">🎙️ Mute</button>
+    <button type="button" id="cbSpeakerBtn">🔊 Loud</button>
+    <button type="button" id="cbEndBtn" class="end">End</button>
+  </div>
+</div>
+
+<div id="fullChatOverlay" aria-label="Full-Screen Chats">
+  <div class="fcHeader">
+    <button type="button" id="fcCloseBtn" class="fcBackBtn" aria-label="Back">✕</button>
+    <div class="fcTitleBox">
+      <div class="fcTitle" id="fcRoomTitle">Public Chat</div>
+      <div class="fcSub" id="fcRoomSub">Hold for options • Swipe to reply • Links plain text</div>
+    </div>
+    <button type="button" id="fcMuteRoomBtn" class="fcIconBtn" title="Mute Group Sound">🔔</button>
+    <button type="button" id="fcCallBtn" class="fcIconBtn" title="Start Voice Call">📞</button>
+  </div>
+  <div class="fcRoomsBar" id="fcRoomsBar">
+    <button type="button" class="fcRoomChip active" data-room="public">🌐 Public Chat</button>
+  </div>
+  <div id="fcWarnBox" class="chatStatusWarn" style="margin:6px 10px 0"></div>
+  <div id="fcStream" class="fcStream">
+    <div style="text-align:center;color:#64748b;font-size:12px;margin-top:40px">Loading messages...</div>
+  </div>
+  <div id="fcCallParticipants" style="display:none;padding:6px 10px;background:#ecfdf5;border-top:1px solid #a7f3d0;font-size:11.5px;color:#065f46;gap:6px;flex-wrap:wrap;align-items:center"></div>
+  <div class="fcFooter">
+    <div id="fcReplyBar" class="chatReplyBar">
+      <span id="fcReplyPreview" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button type="button" id="fcReplyCancel" style="border:0;background:transparent;color:#0c4a6e;font-weight:700;cursor:pointer">✕</button>
+    </div>
+    <div class="fcInputRow">
+      <input id="fcMsgInput" type="text" maxlength="500" placeholder="Type a message..." autocomplete="off">
+      <button type="button" id="fcSendBtn" class="fcSendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
 <div id="updateBanner">
   <span id="updateBannerText">🚀 New update available!</span>
   <div style="display:flex;align-items:center;gap:6px">
@@ -555,6 +727,7 @@ body.dark-mode .chatInputRow input{background:#0f172a;border-color:#475569;color
   <div class="drSection">
     <div class="drSectionLabel">App Information</div>
     <button class="drItem" id="drToggleTheme" type="button">🌙 Dark Mode</button>
+    <button class="drItem" id="drToggleSound" type="button">🔔 App Sound: On</button>
     <button class="drItem" id="drToggleAbout" type="button">ℹ️ About App</button>
     <div class="drInfoBox" id="drAboutBox"></div>
 
@@ -793,6 +966,26 @@ body.dark-mode .chatInputRow input{background:#0f172a;border-color:#475569;color
       <div class="adminToolbar">
         <span id="adminUserCount" style="font-size:12.5px;color:#475569;font-weight:600">Loading users...</span>
         <button id="btnRefreshAdmin" type="button">🔄 Refresh</button>
+      </div>
+      <div class="adminChatCfg" style="flex-direction:column;align-items:stretch;gap:6px">
+        <b style="font-size:12px">📢 Broadcast Notice Banner (All Users)</b>
+        <input id="admNoticeTitle" type="text" placeholder="Notice Title (e.g. Important Update)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px">
+        <input id="admNoticeBody" type="text" placeholder="Notice message text..." style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <select id="admNoticeType" class="adminBadgeSelect" style="max-width:110px">
+            <option value="info">Info</option>
+            <option value="update">Update</option>
+            <option value="alert">Alert</option>
+          </select>
+          <button type="button" id="btnPublishNotice" style="padding:5px 10px;border:0;border-radius:7px;background:#059669;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer">Publish</button>
+          <button type="button" id="btnClearNotice" style="padding:5px 10px;border:0;border-radius:7px;background:#dc2626;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer">Clear</button>
+        </div>
+      </div>
+      <div class="adminChatCfg" style="flex-direction:column;align-items:stretch;gap:6px">
+        <b style="font-size:12px">👥 Create Chat Group</b>
+        <input id="admGroupName" type="text" placeholder="Group Name (e.g. Rajshahi Sales Team)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px">
+        <input id="admGroupMembers" type="text" placeholder="Member Account Codes (comma-separated, e.g. MY00001,MY00002)" style="padding:6px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px">
+        <button type="button" id="btnCreateChatGroup" style="padding:6px 10px;border:0;border-radius:7px;background:#1769ff;color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;align-self:flex-start">+ Create Group</button>
       </div>
       <div class="adminChatCfg">
         <span>💬 Chat Retention:</span>
@@ -5144,7 +5337,7 @@ function startPublicChatListener() {
         clearPress();
         pressTimer = setTimeout(() => {
           stream.querySelectorAll('.chatBubble.show-actions').forEach((el) => { if (el !== bubble) el.classList.remove('show-actions'); });
-          bubble.classList.toggle('show-actions');
+          bubble.classList.add('show-actions');
           if (navigator.vibrate) try { navigator.vibrate(20); } catch (er) {}
         }, 450);
       });
@@ -5176,9 +5369,17 @@ function startPublicChatListener() {
       bubble.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         stream.querySelectorAll('.chatBubble.show-actions').forEach((el) => { if (el !== bubble) el.classList.remove('show-actions'); });
-        bubble.classList.toggle('show-actions');
+        bubble.classList.add('show-actions');
       });
     });
+    if (!stream.dataset.dismissBound) {
+      stream.dataset.dismissBound = '1';
+      stream.addEventListener('click', (e) => {
+        if (!e.target.closest('.chatBubble')) {
+          stream.querySelectorAll('.chatBubble.show-actions').forEach((el) => el.classList.remove('show-actions'));
+        }
+      });
+    }
 
     stream.querySelectorAll('.cReply').forEach((b) => { b.onclick = () => { chatReplyTo = { id: b.dataset.mid, name: b.dataset.name, text: b.dataset.text }; $('chatReplyPreview').textContent = 'Replying to ' + b.dataset.name + ': ' + b.dataset.text; $('chatReplyBar').style.display = 'flex'; const p = b.closest('.chatBubble'); if (p) p.classList.remove('show-actions'); $('chatMsgInput').focus(); }; });
     stream.querySelectorAll('.cCopy').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.text || ''); showToast('📋 Message copied'); const p = b.closest('.chatBubble'); if (p) p.classList.remove('show-actions'); } catch (e) { showToast('Copy failed'); } }; });
@@ -5251,6 +5452,473 @@ if ($('btnSaveChatRetention')) {
   };
 }
 bindPublicChatTab();
+
+
+// ==========================================================
+// COPYRIGHT-FREE WEB AUDIO SFX ENGINE (100% Offline-Safe)
+// ==========================================================
+window.__playSfx = function(type) {
+  try {
+    if (localStorage.getItem('__appSoundMuted') === '1' && type !== 'ring') return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = window.__sfxCtx || (window.__sfxCtx = new AC());
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const now = ctx.currentTime;
+    const beep = (freq, start, dur, gainVal, wave) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = wave || 'sine'; o.frequency.setValueAtTime(freq, now + start);
+      g.gain.setValueAtTime(0.0001, now + start);
+      g.gain.exponentialRampToValueAtTime(gainVal || 0.08, now + start + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + start); o.stop(now + start + dur + 0.02);
+    };
+    if (type === 'send') { beep(640, 0, 0.08, 0.06, 'sine'); beep(860, 0.05, 0.08, 0.05, 'sine'); }
+    else if (type === 'receive') { beep(520, 0, 0.09, 0.07, 'triangle'); beep(780, 0.09, 0.14, 0.07, 'triangle'); }
+    else if (type === 'success') { beep(523, 0, 0.09, 0.07, 'sine'); beep(659, 0.08, 0.09, 0.07, 'sine'); beep(784, 0.16, 0.18, 0.08, 'sine'); }
+    else if (type === 'ring') { beep(440, 0, 0.25, 0.09, 'sine'); beep(554, 0.28, 0.25, 0.09, 'sine'); }
+  } catch (e) {}
+};
+
+// App Sound Mute button in Drawer
+(function() {
+  const b = $('drToggleSound');
+  if (!b) return;
+  const paint = () => {
+    const muted = localStorage.getItem('__appSoundMuted') === '1';
+    b.textContent = muted ? '🔇 App Sound: Off' : '🔔 App Sound: On';
+  };
+  paint();
+  b.onclick = () => {
+    const next = localStorage.getItem('__appSoundMuted') === '1' ? '0' : '1';
+    localStorage.setItem('__appSoundMuted', next);
+    paint();
+    if (next === '0') window.__playSfx('success');
+  };
+})();
+
+// Native Android Notification Helper (APK heads-up + Chrome Notification fallback)
+function pushSystemNotify(title, body, onTap) {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+      window.AndroidBridge.showNotification(String(title || 'Management System'), String(body || ''));
+    } else if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+      new Notification(String(title || 'Management System'), { body: String(body || ''), icon: './icon-192.png' });
+    }
+  } catch (e) {}
+  // In-app top toast banner
+  const toast = $('topMsgToast');
+  if (toast) {
+    $('tmtTitle').textContent = title || 'New Message';
+    $('tmtBody').textContent = body || '';
+    toast.style.display = 'flex';
+    toast.onclick = () => { toast.style.display = 'none'; if (typeof onTap === 'function') onTap(); };
+    clearTimeout(window.__tmtTimer);
+    window.__tmtTimer = setTimeout(() => { toast.style.display = 'none'; }, 4200);
+  }
+}
+
+// ==========================================================
+// FULL-SCREEN CHATS + GROUPS + COMPACT WHATSAPP BUBBLES + CALLS
+// ==========================================================
+let fcActiveRoom = 'public';
+let fcRoomsList = [{ id: 'public', name: 'Public Chat', members: [] }];
+let fcUnsubMsgs = null;
+let fcUnsubCall = null;
+let fcReplyTo = null;
+let fcInitialLoad = true;
+let activeCallStream = null;
+let activeCallRoom = null;
+let callMutedSelf = false;
+let callSpeakerLoud = true;
+let fcRoomsUnsub = null;
+let noticeUnsub = null;
+
+function getMutedRoomsMap() {
+  try { return JSON.parse(localStorage.getItem('__mutedChatRooms') || '{}'); } catch (e) { return {}; }
+}
+function isRoomMuted(roomId) { return !!getMutedRoomsMap()[roomId]; }
+function toggleRoomMute(roomId) {
+  const m = getMutedRoomsMap();
+  m[roomId] = !m[roomId];
+  localStorage.setItem('__mutedChatRooms', JSON.stringify(m));
+  if ($('fcMuteRoomBtn')) $('fcMuteRoomBtn').textContent = m[roomId] ? '🔇' : '🔔';
+  showToast(m[roomId] ? '🔇 Group sound muted' : '🔔 Group sound enabled');
+}
+
+function openFullScreenChat(roomId) {
+  if (roomId) fcActiveRoom = roomId;
+  const ov = $('fullChatOverlay');
+  if (!ov) return;
+  ov.classList.add('open');
+  if ($('cloudModal')) $('cloudModal').classList.remove('open');
+  try { history.pushState({ fullChatOpen: true }, ''); } catch (e) {}
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+  renderFcRoomsBar();
+  listenFcMessages();
+  listenFcCallState(fcActiveRoom);
+}
+
+function closeFullScreenChat(fromPop) {
+  const ov = $('fullChatOverlay');
+  if (!ov || !ov.classList.contains('open')) return;
+  ov.classList.remove('open');
+  if (!fromPop && history.state && history.state.fullChatOpen) {
+    try { history.back(); } catch (e) {}
+  }
+}
+
+window.addEventListener('popstate', () => {
+  const ov = $('fullChatOverlay');
+  if (ov && ov.classList.contains('open')) ov.classList.remove('open');
+});
+
+function renderFcRoomsBar() {
+  const bar = $('fcRoomsBar');
+  if (!bar) return;
+  const myCode = (userProfile && userProfile.accountCode) || '';
+  const visible = fcRoomsList.filter((r) => {
+    if (r.id === 'public' || isOwnerAdmin()) return true;
+    const mem = Array.isArray(r.members) ? r.members : [];
+    return !mem.length || (myCode && mem.includes(myCode)) || (activeUser && mem.includes(activeUser.uid));
+  });
+  bar.innerHTML = visible.map((r) =>
+    '<button type="button" class="fcRoomChip' + (r.id === fcActiveRoom ? ' active' : '') + '" data-room="' + escHtml(r.id) + '">' +
+      (r.id === 'public' ? '🌐 ' : '👥 ') + escHtml(r.name || r.id) +
+    '</button>'
+  ).join('');
+  bar.querySelectorAll('.fcRoomChip').forEach((btn) => {
+    btn.onclick = () => {
+      fcActiveRoom = btn.dataset.room;
+      const info = fcRoomsList.find((x) => x.id === fcActiveRoom) || { name: 'Public Chat' };
+      $('fcRoomTitle').textContent = info.name;
+      $('fcMuteRoomBtn').textContent = isRoomMuted(fcActiveRoom) ? '🔇' : '🔔';
+      renderFcRoomsBar();
+      listenFcMessages();
+      listenFcCallState(fcActiveRoom);
+    };
+  });
+  const cur = fcRoomsList.find((x) => x.id === fcActiveRoom) || { name: 'Public Chat' };
+  if ($('fcRoomTitle')) $('fcRoomTitle').textContent = cur.name;
+  if ($('fcMuteRoomBtn')) $('fcMuteRoomBtn').textContent = isRoomMuted(fcActiveRoom) ? '🔇' : '🔔';
+}
+
+function listenChatGroups() {
+  if (!activeUser || fcRoomsUnsub) return;
+  fcRoomsUnsub = onSnapshot(collection(db, 'chatGroups'), (snap) => {
+    const groups = [{ id: 'public', name: 'Public Chat', members: [] }];
+    snap.forEach((d) => {
+      const data = d.data() || {};
+      groups.push({ id: d.id, name: data.name || d.id, members: Array.isArray(data.members) ? data.members : [] });
+    });
+    fcRoomsList = groups;
+    renderFcRoomsBar();
+  }, () => {});
+}
+
+function listenFcMessages() {
+  if (!activeUser) return;
+  if (fcUnsubMsgs) { fcUnsubMsgs(); fcUnsubMsgs = null; }
+  fcInitialLoad = true;
+  const colRef = fcActiveRoom === 'public'
+    ? collection(db, 'publicChatMessages')
+    : collection(db, 'chatGroups', fcActiveRoom, 'messages');
+  const q = query(colRef, orderBy('createdAt', 'desc'), limit(80));
+  fcUnsubMsgs = onSnapshot(q, (snap) => {
+    const stream = $('fcStream');
+    if (!stream) return;
+    const cutoff = Date.now() - ((chatRetentionDays || 30) * 86400000);
+    const msgs = [];
+    snap.forEach((d) => {
+      const data = d.data() || {};
+      if ((data.createdAt || 0) >= cutoff) msgs.push(Object.assign({ id: d.id }, data));
+    });
+    msgs.reverse();
+    if (!fcInitialLoad && msgs.length) {
+      const last = msgs[msgs.length - 1];
+      if (last && last.uid !== activeUser.uid && !last.deleted && !isRoomMuted(fcActiveRoom)) {
+        window.__playSfx('receive');
+        pushSystemNotify(last.name || 'New Message', String(last.text || '').slice(0, 90), () => openFullScreenChat(fcActiveRoom));
+      }
+    }
+    fcInitialLoad = false;
+    if (!msgs.length) {
+      stream.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;margin-top:40px">No messages yet. Say hello!</div>';
+      return;
+    }
+    const showCodes = isOwnerAdmin(), canMod = isChatModerator();
+    stream.innerHTML = msgs.map((m) => {
+      const isMine = activeUser && m.uid === activeUser.uid;
+      const isTargetAdmin = m.role === 'admin', isTargetMod = m.role === 'mod';
+      const vb = resolveEffectiveBadge(m.verifiedBadge || '', isTargetAdmin ? ADMIN_EMAIL : '');
+      const avInner = m.photo ? '<img src="' + m.photo + '" alt="">' : escHtml(((m.name || 'U').trim().charAt(0).toUpperCase()));
+      const roleTag = isTargetAdmin ? ' <span class="vBadgePill vb-admin" style="font-size:9px;padding:1px 5px;margin:0">👑</span>' : (isTargetMod ? ' <span class="vBadgePill vb-platinum" style="font-size:9px;padding:1px 5px;margin:0">★</span>' : '');
+      const codeTag = (showCodes && m.accountCode) ? ' <span class="codeBadge" style="font-size:9px;padding:1px 4px;margin:0">' + escHtml(m.accountCode) + '</span>' : '';
+      const tm = m.createdAt ? new Date(m.createdAt).toLocaleTimeString('en-US', { hour:'2-digit', minute:'2-digit' }) : '';
+      const replyHtml = (m.replyTo && m.replyTo.text) ? '<div class="chatReplyQuote"><b>' + escHtml(m.replyTo.name || 'User') + ':</b> ' + escHtml(m.replyTo.text) + '</div>' : '';
+      const canDel = !m.deleted && (isMine || (canMod && !isTargetAdmin));
+      const canMute = canMod && !isMine && !isTargetAdmin && !(myIsChatMod && !isOwnerAdmin() && isTargetMod);
+      return '<div class="fcBubble' + (isMine ? ' mine' : '') + (m.deleted ? ' deleted' : '') + '" data-mid="' + escHtml(m.id) + '">' +
+        '<div class="fcMeta">' +
+          '<span class="fcMiniAv' + (vb ? ' vb-' + vb : '') + '">' + avInner + '</span>' +
+          '<span class="fcName">' + escHtml(m.name || 'User') + roleTag + codeTag + '</span>' +
+          '<span class="fcTime">' + escHtml(tm) + '</span>' +
+        '</div>' +
+        replyHtml +
+        '<div class="fcText">' + (m.deleted ? 'Message removed' : escHtml(m.text || '')) + '</div>' +
+        (m.deleted ? '' : '<div class="fcActions">' +
+          '<button type="button" class="chatActBtn fcRepBtn" data-mid="' + escHtml(m.id) + '" data-name="' + escHtml(m.name || 'User') + '" data-text="' + escHtml((m.text || '').slice(0, 80)) + '">↩ Reply</button>' +
+          '<button type="button" class="chatActBtn fcCopBtn" data-text="' + escHtml(m.text || '') + '">📋 Copy</button>' +
+          (canDel ? '<button type="button" class="chatActBtn del fcDelBtn" data-mid="' + escHtml(m.id) + '">Delete</button>' : '') +
+          (canMute ? '<button type="button" class="chatActBtn mute fcMutBtn" data-uid="' + escHtml(m.uid) + '">Mute</button>' : '') +
+        '</div>') +
+      '</div>';
+    }).join('');
+    stream.scrollTop = stream.scrollHeight;
+
+    // Bind fixed Long-Press (classList.add only!) + Swipe-to-Reply
+    stream.querySelectorAll('.fcBubble:not(.deleted)').forEach((bubble) => {
+      let pressTimer = null, startX = 0, startY = 0, dx = 0, swiping = false;
+      const clearP = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+      bubble.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.closest('.chatActBtn')) return;
+        startX = e.clientX; startY = e.clientY; dx = 0; swiping = false; clearP();
+        pressTimer = setTimeout(() => {
+          stream.querySelectorAll('.fcBubble.show-actions').forEach((el) => { if (el !== bubble) el.classList.remove('show-actions'); });
+          bubble.classList.add('show-actions');
+          if (navigator.vibrate) try { navigator.vibrate(20); } catch (er) {}
+        }, 400);
+      });
+      bubble.addEventListener('pointermove', (e) => {
+        if (!startX && !startY) return;
+        dx = e.clientX - startX; const dy = e.clientY - startY;
+        if (Math.abs(dy) > 12 || Math.abs(dx) > 10) clearP();
+        if (Math.abs(dx) > 16 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          swiping = true;
+          bubble.style.transform = 'translateX(' + Math.max(-72, Math.min(72, dx)) + 'px)';
+        }
+      });
+      const endG = () => {
+        clearP();
+        if (swiping && Math.abs(dx) >= 52) {
+          const rb = bubble.querySelector('.fcRepBtn'); if (rb) rb.click();
+          if (navigator.vibrate) try { navigator.vibrate(15); } catch (er) {}
+        }
+        bubble.style.transform = ''; startX = 0; startY = 0; dx = 0; swiping = false;
+      };
+      bubble.addEventListener('pointerup', endG);
+      bubble.addEventListener('pointercancel', endG);
+      bubble.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        stream.querySelectorAll('.fcBubble.show-actions').forEach((el) => { if (el !== bubble) el.classList.remove('show-actions'); });
+        bubble.classList.add('show-actions');
+      });
+    });
+
+    stream.querySelectorAll('.fcRepBtn').forEach((b) => { b.onclick = () => { fcReplyTo = { id: b.dataset.mid, name: b.dataset.name, text: b.dataset.text }; $('fcReplyPreview').textContent = 'Replying to ' + b.dataset.name + ': ' + b.dataset.text; $('fcReplyBar').style.display = 'flex'; const p = b.closest('.fcBubble'); if (p) p.classList.remove('show-actions'); $('fcMsgInput').focus(); }; });
+    stream.querySelectorAll('.fcCopBtn').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.text || ''); showToast('📋 Copied'); const p = b.closest('.fcBubble'); if (p) p.classList.remove('show-actions'); } catch (e) {} }; });
+    stream.querySelectorAll('.fcDelBtn').forEach((b) => { b.onclick = async () => { if (!confirm('Delete this message?')) return; const ref = fcActiveRoom === 'public' ? doc(db, 'publicChatMessages', b.dataset.mid) : doc(db, 'chatGroups', fcActiveRoom, 'messages', b.dataset.mid); try { await setDoc(ref, { deleted: true, text: '' }, { merge: true }); } catch (e) { showToast('⚠️ Delete failed'); } }; });
+    stream.querySelectorAll('.fcMutBtn').forEach((b) => { b.onclick = async () => { if (!confirm('Mute this user?')) return; try { await setDoc(doc(db, 'users', b.dataset.uid), { chatBlocked: true, updatedAt: Date.now() }, { merge: true }); showToast('🔇 User muted'); } catch (e) { showToast('⚠️ Mute failed'); } }; });
+  }, () => {});
+}
+
+async function sendFcMessage() {
+  if (!activeUser || !navigator.onLine) return showToast('Internet required');
+  if (myChatBlocked) return showToast('Your chat access is muted');
+  const rem = getLocalMuteRemainingMs();
+  if (rem > 0) return showToast('Auto-muted for ' + Math.ceil(rem/60000) + ' min');
+  const inp = $('fcMsgInput');
+  const txt = (inp.value || '').trim();
+  if (!txt) return;
+  const now = Date.now();
+  let log = []; try { log = JSON.parse(localStorage.getItem(SPAM_KEY) || '[]'); } catch (e) {}
+  const norm = txt.toLowerCase();
+  log = log.filter((item) => (now - item.t) <= 30000);
+  if (log.filter((item) => item.m === norm).length >= 3) {
+    localStorage.setItem(MUTE_KEY, String(now + 20 * 60 * 1000));
+    inp.value = ''; showToast('⛔ Auto-muted 20 minutes for spam'); return;
+  }
+  log.push({ m: norm, t: now });
+  localStorage.setItem(SPAM_KEY, JSON.stringify(log));
+  inp.value = '';
+  const colRef = fcActiveRoom === 'public'
+    ? collection(db, 'publicChatMessages')
+    : collection(db, 'chatGroups', fcActiveRoom, 'messages');
+  try {
+    await addDoc(colRef, {
+      uid: activeUser.uid,
+      name: (userProfile && userProfile.displayName) || activeUser.displayName || 'User',
+      photo: (userProfile && userProfile.photo) || '',
+      verifiedBadge: resolveEffectiveBadge(userProfile && userProfile.verifiedBadge, activeUser.email),
+      role: isOwnerAdmin() ? 'admin' : (myIsChatMod ? 'mod' : 'user'),
+      accountCode: (userProfile && userProfile.accountCode) || '',
+      text: txt.slice(0, 500),
+      replyTo: fcReplyTo ? { id: fcReplyTo.id, name: fcReplyTo.name, text: fcReplyTo.text } : null,
+      createdAt: now,
+      deleted: false
+    });
+    fcReplyTo = null;
+    if ($('fcReplyBar')) $('fcReplyBar').style.display = 'none';
+    window.__playSfx('send');
+  } catch (err) {
+    showToast('⚠️ Send failed');
+  }
+}
+
+// Group Call controls (Firestore live room participants + Microphone + Speaker + Admin/Mod force-mute)
+function listenFcCallState(roomId) {
+  if (fcUnsubCall) { fcUnsubCall(); fcUnsubCall = null; }
+  fcUnsubCall = onSnapshot(collection(db, 'chatCalls', roomId, 'participants'), (snap) => {
+    const list = [];
+    snap.forEach((d) => list.push(Object.assign({ uid: d.id }, d.data() || {})));
+    const box = $('fcCallParticipants');
+    if (box) {
+      if (!list.length) { box.style.display = 'none'; box.innerHTML = ''; }
+      else {
+        box.style.display = 'flex';
+        const canMod = isChatModerator();
+        box.innerHTML = '<b>📞 Active Call (' + list.length + '):</b> ' + list.map((p) => {
+          const isMe = activeUser && p.uid === activeUser.uid;
+          if (isMe && p.forceMuted && !callMutedSelf && activeCallStream) {
+            callMutedSelf = true;
+            activeCallStream.getAudioTracks().forEach((t) => t.enabled = false);
+            if ($('cbMuteBtn')) $('cbMuteBtn').textContent = '🔇 Muted';
+            showToast('Muted by Admin/Moderator');
+          }
+          const btn = (canMod && !isMe)
+            ? ' <button type="button" class="fcForceMuteBtn" data-uid="' + escHtml(p.uid) + '" data-fm="' + (p.forceMuted ? '1' : '0') + '" style="border:0;border-radius:5px;background:#fef3c7;color:#92400e;font-size:10px;padding:1px 5px;cursor:pointer">' + (p.forceMuted ? 'Unmute' : 'Mute') + '</button>'
+            : '';
+          return '<span>' + (p.muted || p.forceMuted ? '🔇 ' : '🎙️ ') + escHtml(p.name || 'User') + btn + '</span>';
+        }).join(' • ');
+        box.querySelectorAll('.fcForceMuteBtn').forEach((b) => {
+          b.onclick = () => setDoc(doc(db, 'chatCalls', roomId, 'participants', b.dataset.uid), { forceMuted: b.dataset.fm !== '1' }, { merge: true }).catch(() => {});
+        });
+      }
+    }
+  }, () => {});
+}
+
+async function startOrJoinCall() {
+  if (!activeUser || !navigator.onLine) return showToast('Internet required for calls');
+  try {
+    activeCallStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    activeCallRoom = fcActiveRoom; callMutedSelf = false;
+    await setDoc(doc(db, 'chatCalls', activeCallRoom, 'participants', activeUser.uid), {
+      uid: activeUser.uid,
+      name: (userProfile && userProfile.displayName) || activeUser.displayName || 'User',
+      muted: false,
+      forceMuted: false,
+      joinedAt: Date.now()
+    }, { merge: true });
+    const info = fcRoomsList.find((x) => x.id === activeCallRoom) || { name: 'Public Chat' };
+    $('cbRoomName').textContent = '📞 ' + info.name;
+    $('cbStatus').textContent = 'Live • Minimized-safe audio active';
+    $('cbMuteBtn').textContent = '🎙️ Mute';
+    $('callBar').style.display = 'flex';
+    window.__playSfx('ring');
+    if (window.AndroidBridge && window.AndroidBridge.startCallNotification) {
+      window.AndroidBridge.startCallNotification('Ongoing Call — ' + info.name);
+    }
+  } catch (e) {
+    showToast('⚠️ Microphone permission required for calls');
+  }
+}
+
+async function endActiveCall() {
+  if (activeCallStream) { activeCallStream.getTracks().forEach((t) => t.stop()); activeCallStream = null; }
+  if (activeCallRoom && activeUser) {
+    try { await setDoc(doc(db, 'chatCalls', activeCallRoom, 'participants', activeUser.uid), { leftAt: Date.now() }, { merge: true }); } catch (e) {}
+  }
+  activeCallRoom = null;
+  $('callBar').style.display = 'none';
+  if (window.AndroidBridge && window.AndroidBridge.stopCallNotification) {
+    window.AndroidBridge.stopCallNotification();
+  }
+}
+
+// Admin Broadcast Notice Banner listener
+function listenAdminNotice() {
+  if (!activeUser || noticeUnsub) return;
+  noticeUnsub = onSnapshot(doc(db, 'appAnnouncements', 'current'), (snap) => {
+    const bn = $('adminNoticeBanner');
+    if (!bn) return;
+    if (!snap.exists() || !snap.data() || !snap.data().active) { bn.style.display = 'none'; return; }
+    const d = snap.data();
+    const dismissedId = localStorage.getItem('__dismissedNoticeId') || '';
+    if (dismissedId === String(d.updatedAt || '')) { bn.style.display = 'none'; return; }
+    bn.className = d.type || 'info';
+    $('anTitle').textContent = d.title || 'Announcement';
+    $('anBody').textContent = d.body || '';
+    bn.style.display = 'flex';
+    window.__playSfx('receive');
+    pushSystemNotify(d.title || 'Announcement', d.body || '');
+    $('anCloseBtn').onclick = () => {
+      bn.style.display = 'none';
+      localStorage.setItem('__dismissedNoticeId', String(d.updatedAt || ''));
+    };
+  }, () => {});
+}
+
+// Wire Full-Screen Chat, Call Bar, and Admin Notice / Group buttons
+if ($('mTabChat')) {
+  $('mTabChat').addEventListener('click', (e) => {
+    e.stopImmediatePropagation();
+    openFullScreenChat(fcActiveRoom);
+  }, true);
+}
+if ($('fcCloseBtn')) $('fcCloseBtn').onclick = () => closeFullScreenChat(false);
+if ($('fcMuteRoomBtn')) $('fcMuteRoomBtn').onclick = () => toggleRoomMute(fcActiveRoom);
+if ($('fcCallBtn')) $('fcCallBtn').onclick = startOrJoinCall;
+if ($('fcSendBtn')) $('fcSendBtn').onclick = sendFcMessage;
+if ($('fcMsgInput')) $('fcMsgInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendFcMessage(); } });
+if ($('fcReplyCancel')) $('fcReplyCancel').onclick = () => { fcReplyTo = null; $('fcReplyBar').style.display = 'none'; };
+if ($('cbEndBtn')) $('cbEndBtn').onclick = endActiveCall;
+if ($('cbMuteBtn')) $('cbMuteBtn').onclick = () => {
+  callMutedSelf = !callMutedSelf;
+  if (activeCallStream) activeCallStream.getAudioTracks().forEach((t) => t.enabled = !callMutedSelf);
+  $('cbMuteBtn').textContent = callMutedSelf ? '🔇 Muted' : '🎙️ Mute';
+  if (activeCallRoom && activeUser) setDoc(doc(db, 'chatCalls', activeCallRoom, 'participants', activeUser.uid), { muted: callMutedSelf }, { merge: true }).catch(() => {});
+};
+if ($('cbSpeakerBtn')) $('cbSpeakerBtn').onclick = () => {
+  callSpeakerLoud = !callSpeakerLoud;
+  $('cbSpeakerBtn').textContent = callSpeakerLoud ? '🔊 Loud' : '📱 Earpiece';
+  if (window.AndroidBridge && window.AndroidBridge.setSpeakerphone) window.AndroidBridge.setSpeakerphone(callSpeakerLoud);
+};
+if ($('btnPublishNotice')) $('btnPublishNotice').onclick = async () => {
+  if (!isOwnerAdmin()) return;
+  const title = ($('admNoticeTitle').value || '').trim();
+  const body = ($('admNoticeBody').value || '').trim();
+  if (!title || !body) return showToast('Enter notice title and message');
+  await setDoc(doc(db, 'appAnnouncements', 'current'), { active: true, title, body, type: $('admNoticeType').value || 'info', updatedAt: Date.now() });
+  showToast('📢 Notice banner published to all users');
+};
+if ($('btnClearNotice')) $('btnClearNotice').onclick = async () => {
+  if (!isOwnerAdmin()) return;
+  await setDoc(doc(db, 'appAnnouncements', 'current'), { active: false, updatedAt: Date.now() }, { merge: true });
+  showToast('Notice banner cleared');
+};
+if ($('btnCreateChatGroup')) $('btnCreateChatGroup').onclick = async () => {
+  if (!isOwnerAdmin()) return;
+  const name = ($('admGroupName').value || '').trim();
+  const rawMem = ($('admGroupMembers').value || '').trim();
+  if (!name) return showToast('Enter a group name');
+  const members = rawMem ? rawMem.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean) : [];
+  await addDoc(collection(db, 'chatGroups'), { name, members, createdAt: Date.now(), createdBy: activeUser.uid });
+  $('admGroupName').value = ''; $('admGroupMembers').value = '';
+  showToast('✅ Chat group "' + name + '" created');
+  window.__playSfx('success');
+};
+
+// Privacy blur inside Full-Screen chat on app switch
+document.addEventListener('visibilitychange', () => { const s = $('fcStream'); if (s) s.classList.toggle('privacy-blur', document.hidden); });
+window.addEventListener('blur', () => { const s = $('fcStream'); if (s) s.classList.add('privacy-blur'); });
+window.addEventListener('focus', () => { const s = $('fcStream'); if (s) s.classList.remove('privacy-blur'); });
+
+// Boot chat groups & admin broadcast notice once signed in
+setInterval(() => { if (activeUser) { listenChatGroups(); listenAdminNotice(); } }, 2000);
 
 </script>
 
